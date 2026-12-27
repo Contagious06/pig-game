@@ -1,4 +1,5 @@
 import type { ThemeId } from "./level";
+import { drawFamily, drawGrumpyBody, drawRide, drawTreehouse } from "./animals";
 import type { VehicleType } from "./world";
 
 export type Ctx = CanvasRenderingContext2D;
@@ -101,7 +102,7 @@ export function rounded(c: Ctx, x: number, y: number, w: number, h: number, r: n
   c.beginPath();
   c.roundRect(x, y, w, h, r);
 }
-function paint(c: Ctx, fill: string, line = 3, ink = INK) {
+export function paint(c: Ctx, fill: string, line = 3, ink = INK) {
   c.fillStyle = fill;
   c.fill();
   if (line) {
@@ -530,7 +531,8 @@ function drawHat(c: Ctx, hat: string, t: number) {
 
 // ---- friends -------------------------------------------------------------------------
 
-export function drawDuck(c: Ctx, x: number, y: number, t: number, mum = false, facing: 1 | -1 = 1, happy = false) {
+export function drawDuck(c: Ctx, x: number, y: number, t: number, mum = false, facing: 1 | -1 = 1, happy = false, theme: ThemeId = "farm") {
+  if (drawFamily(c, theme, x, y, t, mum, facing, happy)) return;
   const s = mum ? 1.75 : 0.95;
   const hop = happy ? Math.abs(Math.sin(t * 8)) * 8 : Math.abs(Math.sin(t * 5)) * 2;
   c.save();
@@ -624,7 +626,9 @@ export function drawGrumpy(c: Ctx, x: number, y: number, theme: ThemeId, t: numb
       c.fill();
     }
   };
-  if (theme === "farm") {
+  if (drawGrumpyBody(c, theme, t, cheered, face)) {
+    // One of the newer worlds: already drawn.
+  } else if (theme === "farm") {
     c.beginPath();
     c.moveTo(12, -20);
     c.bezierCurveTo(44, -22, 40, -62, 24, -58);
@@ -1107,7 +1111,7 @@ export function drawVehicle(
 ) {
   c.save();
   c.translate(v.x, v.y);
-  c.rotate(v.type === "H" ? v.tilt : v.tilt * (v.type === "U" ? 0.7 : 1));
+  c.rotate(v.type === "H" || v.type === "S" ? v.tilt : v.tilt * (v.type === "U" ? 0.7 : 1));
   c.scale(v.facing * (1 + v.squash * 0.4), 1 - v.squash * 0.6);
   c.lineJoin = c.lineCap = "round";
   const seat = (x: number, y: number, gap: number) => {
@@ -1256,6 +1260,8 @@ export function drawVehicle(
     paint(c, occupied ? "rgba(255,255,255,0.75)" : "#fff", 2.6);
     heart(c, 4, -101, 8);
     paint(c, "#ffd93b", 2.2);
+  } else if (drawRide(c, v.type, t, v.wheel, v.vx, Math.abs(v.tilt) > 0.1, seat)) {
+    // One of the animal rides: already drawn.
   } else {
     const run = Math.abs(v.vx) > 40 && Math.abs(v.tilt) < 0.1;
     const phase = v.wheel * 0.9;
@@ -1349,10 +1355,70 @@ export function drawProp(c: Ctx, type: string, x: number, y: number, theme: Them
       c.strokeStyle = theme === "party" ? "#3f8f86" : "#4cae5b";
       c.stroke();
       const col = ["#ff7eb0", "#fff", "#a77bff", "#ff9f45", "#ff5d73"][Math.floor(hash(seed + i * 7) * 5)];
-      if (theme === "beach" && i === 1) {
+      if ((theme === "beach" || theme === "sea") && i === 1) {
         star(c, dx, -8, 13, r);
         paint(c, "#ff9f7a", 2.2);
       } else flower(c, dx + bend, -h, 11, col, seed + i);
+    }
+  } else if (type === "R") drawTreehouse(c, t);
+  else if (type === "t" && theme === "ice") {
+    rounded(c, -8, -24, 16, 26, 4);
+    paint(c, "#a8714a");
+    for (let i = 0; i < 3; i++) {
+      const w = 48 - i * 11;
+      const y = -18 - i * 34;
+      c.beginPath();
+      c.moveTo(-w, y);
+      c.lineTo(0, y - 58);
+      c.lineTo(w, y);
+      c.quadraticCurveTo(0, y + 12, -w, y);
+      paint(c, "#4f9f8c");
+      c.beginPath();
+      c.moveTo(-w * 0.48, y - 29);
+      c.lineTo(0, y - 58);
+      c.lineTo(w * 0.48, y - 29);
+      c.quadraticCurveTo(w * 0.2, y - 18, 0, y - 28);
+      c.quadraticCurveTo(-w * 0.2, y - 18, -w * 0.48, y - 29);
+      paint(c, "#fff", 2.4);
+    }
+    star(c, 0, -150, 14, sway * 4);
+    paint(c, "#ffd93b", 2.6);
+  } else if (type === "t" && theme === "desert") {
+    for (const [k, h] of [[-1, -92], [1, -112]]) {
+      for (const [w, col] of [[25, INK], [19, "#5cbf6a"]] as const) {
+        c.beginPath();
+        c.moveTo(0, -48 - (k > 0 ? 16 : 0));
+        c.lineTo(k * 38, -48 - (k > 0 ? 16 : 0));
+        c.lineTo(k * 38, h);
+        c.lineWidth = w;
+        c.strokeStyle = col;
+        c.stroke();
+      }
+    }
+    rounded(c, -16, -140, 32, 143, 16);
+    paint(c, "#6cd07a");
+    c.lineWidth = 2.6;
+    c.strokeStyle = "#46a356";
+    for (const k of [-6, 6]) {
+      c.beginPath();
+      c.moveTo(k, -126);
+      c.lineTo(k, -6);
+      c.stroke();
+    }
+    flower(c, 0, -143, 13, "#ff7eb0", 0.3);
+    flower(c, 38, -124, 9, "#ffb13b", 0.3);
+  } else if (type === "t" && theme === "sea") {
+    for (let i = 0; i < 4; i++) {
+      const x = -30 + i * 20;
+      const h = 90 + hash(seed + i) * 80;
+      for (const [w, col] of [[17, INK], [11, i % 2 ? "#4fc79a" : "#37ad86"]] as const) {
+        c.beginPath();
+        c.moveTo(x, 2);
+        for (let k = 1; k <= 8; k++) c.lineTo(x + Math.sin(t * 1.6 + k * 0.8 + i) * k * 2.2, 2 - (h * k) / 8);
+        c.lineWidth = w;
+        c.strokeStyle = col;
+        c.stroke();
+      }
     }
   } else if (type === "t") {
     if (theme === "beach") {
@@ -1432,7 +1498,7 @@ export function drawProp(c: Ctx, type: string, x: number, y: number, theme: Them
     c.arc(2, -25, 21, 1.1 * Math.PI, 1.9 * Math.PI);
     c.arc(25, -13, 16, 1.4 * Math.PI, 0.3 * Math.PI);
     c.closePath();
-    paint(c, theme === "clouds" ? "#fff" : theme === "beach" ? "#8fd68a" : theme === "party" ? "#43799a" : "#69c567");
+    paint(c, theme === "clouds" || theme === "ice" ? "#fff" : theme === "sea" ? "#ff8a8a" : theme === "desert" ? "#a9cf7a" : theme === "beach" ? "#8fd68a" : theme === "party" ? "#43799a" : "#69c567");
     for (let i = 0; i < 4; i++) flower(c, -22 + i * 15, -12 - (i % 2) * 14, 5.5, ["#fff", "#ff9fc6"][i % 2], i);
   } else if (type === "F") {
     for (const k of [-22, 0, 22]) {

@@ -14,7 +14,7 @@ import Play from "./Play";
 import { Backdrop, Btn, Stage, useMenuNav } from "./ui";
 
 const GROUPS: PieceGroup[] = ["Ground", "Puddles", "Bouncy", "Treasure", "Friends", "Vehicles", "Pretty things", "Start and finish"];
-const WORLD_NAMES: Record<ThemeId, string> = { farm: "Puddle Farm", hills: "Buggy Hills", clouds: "Rainbow Clouds", beach: "Sparkle Beach", forest: "Sweetheart Forest", party: "Moonlight Party" };
+const WORLD_NAMES: Record<ThemeId, string> = { farm: "Puddle Farm", hills: "Buggy Hills", clouds: "Rainbow Clouds", beach: "Sparkle Beach", forest: "Sweetheart Forest", ice: "Penguin Slide", woods: "Doggy Woods", desert: "Dizzy Desert", sea: "Mermaid Sea", party: "Moonlight Party" };
 const ERASER: Piece = { ch: ".", name: "Rubber", group: "Ground", kid: true };
 
 /** A tiny scene with just one piece in it, for the sticker sheet. */
@@ -42,16 +42,16 @@ function PieceIcon({ piece, theme }: { piece: Piece; theme: ThemeId }) {
           c.fillRect(-w * 0.3, -h * 0.15, w * 0.2, h * 0.3);
           return;
         }
-        const big = "CHUt".includes(piece.ch) ? 172 : piece.ch === "M" ? 520 : "TEGXK".includes(piece.ch) ? 124 : piece.ch.length > 1 ? 140 : 92;
+        const big = piece.ch === "R" ? 330 : piece.ch === "V" ? 200 : "je".includes(piece.ch) ? 150 : "lz".includes(piece.ch) ? 116 : "CHUtSVYZ".includes(piece.ch) ? 172 : piece.ch === "M" ? 520 : "TEGXKg".includes(piece.ch) ? 124 : piece.ch.length > 1 ? 140 : 92;
         const k = w / big;
-        c.translate(w / 2, h * (piece.ch === "M" ? 0.72 : "mrun=~".includes(piece.ch) ? 0.7 : "CHUtTEGXKoBFfmrunD".includes(piece.ch) ? 0.86 : 0.5));
+        c.translate(w / 2, h * (piece.ch === "M" ? 0.72 : "mrun=~".includes(piece.ch) ? 0.7 : "CHUtTEGXKoBFfmrunDSVYZRpegqzk".includes(piece.ch) ? (piece.ch === "R" ? 1.2 : 0.9) : 0.5));
         c.scale(k, k);
         if (piece.ch === "P") {
           drawPig(c, 0, 38, PIGS[0], { hat: "none", outfit: "scarf", trail: "none" }, STILL);
           return;
         }
-        const tall = "CHUtTEGXKoBFfMmrunD".includes(piece.ch);
-        c.translate(-(10 + piece.ch.length / 2) * TILE, -(tall ? 8 : 7.5) * TILE);
+        const tall = "CHUtTEGXKoBFfMmrunDSVYZRpegqzk".includes(piece.ch);
+        c.translate(-(10 + piece.ch.length / 2) * TILE + (piece.ch === "V" ? 22 : 0), -(tall ? 8 : 7.5) * TILE);
         drawScene(c, world, 1.2, 9 * TILE, 12 * TILE, undefined, true);
       }}
     />

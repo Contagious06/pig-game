@@ -22,6 +22,10 @@ export const STYLES: Record<ThemeId, Style> = {
   clouds: { sky: ["#8fb8ff", "#cfd6ff", "#ffd9ee"], far: "#e2dcff", mid: "#f0e6ff", near: "#fbeeff", top: "#ffffff", topLight: "#ffffff", body: "#ffffff", bodyDark: "#dfe6ff", dot: "#eef2ff", edge: "#8d9bd6", platform: ["#ffd9ec", "#f0a8cf"] },
   beach: { sky: ["#3fbdf2", "#9be8f5", "#fff0c9"], far: "#5fc9e8", mid: "#83dcea", near: "#f6dfa4", top: "#ffe39a", topLight: "#fff1c4", body: "#f2c679", bodyDark: "#dfab59", dot: "#fbdc9d", edge: "#a87436", platform: ["#e8b070", "#b9803f"] },
   forest: { sky: ["#b59bf5", "#f5bfe6", "#ffe3cf"], far: "#d9b3ea", mid: "#c79fdc", near: "#a5cf9f", top: "#62c587", topLight: "#93e3a5", body: "#a9718a", bodyDark: "#925c76", dot: "#c08aa2", edge: "#643a56", platform: ["#f59fc0", "#cc6c97"] },
+  ice: { sky: ["#7cc9f7", "#c4ecff", "#fbe6f6"], far: "#c9e6fa", mid: "#dff2ff", near: "#eef9ff", top: "#ffffff", topLight: "#ffffff", body: "#a9dcf5", bodyDark: "#8bcaeb", dot: "#d3f1ff", edge: "#5587ad", platform: ["#d7f3ff", "#8fcbe8"] },
+  woods: { sky: ["#86d3f2", "#d4f3df", "#fff2c4"], far: "#a7d8bb", mid: "#7fc494", near: "#66b276", top: "#5dbb4d", topLight: "#93db6b", body: "#a06d48", bodyDark: "#875836", dot: "#bd8a62", edge: "#583722", platform: ["#c98f5c", "#96643c"] },
+  desert: { sky: ["#52b7ee", "#ffe0a8", "#ffc78f"], far: "#f2c48d", mid: "#eeb06e", near: "#f3c079", top: "#ffd98a", topLight: "#ffebb5", body: "#eda75b", bodyDark: "#d88f43", dot: "#f9c281", edge: "#93582a", platform: ["#e39a5c", "#b86f38"] },
+  sea: { sky: ["#48c7ee", "#2791d8", "#2a5fb8"], far: "#3585cd", mid: "#3a79bf", near: "#4a72b5", top: "#ffe2a1", topLight: "#fff0c6", body: "#e3b877", bodyDark: "#cc9d59", dot: "#f3d29a", edge: "#5f5a86", platform: ["#ff9fae", "#d96d86"] },
   party: { sky: ["#252a6b", "#5a4aa8", "#c779c9"], far: "#4a4596", mid: "#5b4fa6", near: "#4b6da5", top: "#59c0ae", topLight: "#8be8d0", body: "#6a58a8", bodyDark: "#574691", dot: "#8671c4", edge: "#30265e", platform: ["#ffc65c", "#d98f2c"], night: true },
 };
 
@@ -49,10 +53,13 @@ export function drawBackground(c: Ctx, theme: ThemeId, camX: number, camY: numbe
     }
   c.globalAlpha = 1;
 
+  if (theme === "ice") aurora(c, w, h, t);
+  const sea = theme === "sea";
+  if (sea) shafts(c, w, h, t, camX);
   // Sun or moon, always smiling
   const sx = w * 0.84;
   const sy = h * 0.19 + lift * 0.3;
-  if (!s.night) {
+  if (!s.night && !sea) {
     c.save();
     c.translate(sx, sy);
     c.rotate(t * 0.12);
@@ -68,6 +75,7 @@ export function drawBackground(c: Ctx, theme: ThemeId, camX: number, camY: numbe
     }
     c.restore();
   }
+  if (!sea) {
   ellipse(c, sx, sy, 50, 50);
   c.fillStyle = s.night ? "#fff3c4" : "#ffd93b";
   c.fill();
@@ -85,6 +93,7 @@ export function drawBackground(c: Ctx, theme: ThemeId, camX: number, camY: numbe
   c.beginPath();
   c.arc(sx, sy + 6, 12, 0.2, Math.PI - 0.2);
   c.stroke();
+  }
 
   // The rainbow gets its colours back as puddles are splashed
   c.save();
@@ -93,7 +102,7 @@ export function drawBackground(c: Ctx, theme: ThemeId, camX: number, camY: numbe
   rainbowArc(c, w * 0.42 - camX * 0.012, h * 0.84 + lift * 0.4, r, r * 0.05, rainbow);
   c.restore();
 
-  for (let i = 0; i < 6; i++) {
+  for (let i = 0; i < 6 && !sea; i++) {
     const span = w + 420;
     const x = ((i * 337 + t * (7 + i * 2) - camX * (0.05 + (i % 3) * 0.03)) % span + span) % span - 210;
     cloud(c, x, h * (0.09 + hash(i + 3) * 0.3) + lift * 0.4, 0.6 + hash(i) * 0.7, s.night ? "rgba(190,180,240,0.42)" : "rgba(255,255,255,0.88)", i % 3 === 0);
@@ -148,9 +157,47 @@ export function drawBackground(c: Ctx, theme: ThemeId, camX: number, camY: numbe
     layer(0.36, 0.88, 12, 330, s.near, (x, y, n) => (n % 2 ? castle(c, x, y + 12) : umbrella(c, x, y + 12, RAINBOW[((n % 6) + 6) % 6])), 330);
     return;
   }
-  layer(0.08, 0.66, 40, 260, s.far, none, 400);
+  if (theme === "ice") {
+    layer(0.07, 0.64, 14, 300, s.far, (x, y, n) => iceberg(c, x, y + 12, 0.8 + hash(n) * 0.8), 270);
+    layer(0.18, 0.79, 20, 240, s.mid, (x, y, n) => (n % 3 ? snowPine(c, x, y + 8, 0.7 + hash(n) * 0.5) : igloo(c, x, y + 10)), 200);
+    layer(0.36, 0.92, 20, 300, s.near, (x, y, n) => n % 2 && snowPine(c, x, y + 10, 1.2 + hash(n) * 0.4), 260);
+    c.fillStyle = "#fff";
+    for (let i = 0; i < 60; i++) {
+      const x = ((hash(i) * 1900 - camX * (0.3 + hash(i + 5) * 0.4) + Math.sin(t + i) * 26) % (w + 20) + w + 20) % (w + 20) - 10;
+      const y = (hash(i + 80) * h + t * (30 + hash(i) * 46)) % (h + 20) - 10;
+      ellipse(c, x, y, 2 + hash(i + 9) * 3.4, 2 + hash(i + 9) * 3.4);
+      c.fill();
+    }
+    return;
+  }
+  if (theme === "desert") {
+    layer(0.07, 0.68, 14, 330, s.far, (x, y, n) => pyramid(c, x, y + 16, 0.8 + hash(n) * 0.8), 360);
+    layer(0.18, 0.8, 28, 260, s.mid, (x, y, n) => (n % 3 ? cactus(c, x, y + 8, 0.7 + hash(n) * 0.4) : oasis(c, x, y + 14)), 270);
+    layer(0.36, 0.93, 24, 340, s.near, (x, y, n) => n % 2 && cactus(c, x, y + 10, 1.2 + hash(n) * 0.4), 330);
+    return;
+  }
+  if (sea) {
+    for (let i = 0; i < 5; i++) {
+      const x = ((hash(i + 2) * 2200 + t * (16 + i * 7) * (i % 2 ? 1 : -1) - camX * 0.14) % (w + 400) + w + 400) % (w + 400) - 200;
+      school(c, x, h * (0.18 + hash(i + 40) * 0.4), i % 2 ? 1 : -1, RAINBOW[i], t + i);
+    }
+    layer(0.08, 0.72, 26, 280, s.far, (x, y, n) => n % 2 ? seaCastle(c, x, y + 14) : coral(c, x, y + 10, "#4b95d4", 1.3), 380);
+    layer(0.2, 0.83, 22, 230, s.mid, (x, y, n) => coral(c, x, y + 10, ["#7b8fd6", "#5b9fcf", "#9a86cf"][((n % 3) + 3) % 3], 1.1 + hash(n) * 0.6), 190);
+    layer(0.38, 0.95, 18, 300, s.near, (x, y, n) => coral(c, x, y + 12, ["#e58fb4", "#f0a27c", "#b58be0"][((n % 3) + 3) % 3], 1.4 + hash(n) * 0.5), 280);
+    c.lineWidth = 2;
+    c.strokeStyle = "rgba(255,255,255,0.55)";
+    for (let i = 0; i < 26; i++) {
+      const x = ((hash(i) * 1800 - camX * 0.45 + Math.sin(t * 2 + i) * 9) % (w + 40) + w + 40) % (w + 40) - 20;
+      const y = h + 20 - ((hash(i + 60) * h + t * (34 + hash(i) * 44)) % (h + 40));
+      ellipse(c, x, y, 3 + hash(i + 7) * 7, 3 + hash(i + 7) * 7);
+      c.stroke();
+    }
+    return;
+  }
+  layer(0.08, 0.66, 40, 260, s.far, theme === "woods" ? (x, y, n) => (((n % 3) + 3) % 3 === 0 ? waterfall(c, x, y + 26, t) : roundTree(c, x, y + 12, "#98cfae", 0.9)) : none, theme === "woods" ? 210 : 400);
   layer(0.18, 0.78, 32, 210, s.mid, (x, y, n) => {
     if (theme === "farm" && n % 3 === 0) barn(c, x, y + 10);
+    else if (theme === "woods") roundTree(c, x, y + 12, ["#6fb886", "#83c790"][n & 1], 1.2 + hash(n) * 0.5);
     else if (theme === "hills" && n % 3 === 0) windmill(c, x, y + 8, t);
     else bush(c, x, y + 10, theme === "forest" ? ["#e9a3cf", "#d58ec4"][n & 1] : s.night ? "#6d5cb8" : "#7fc98b", 0.9 + hash(n) * 0.5);
   }, 210);
@@ -173,6 +220,225 @@ export function drawBackground(c: Ctx, theme: ThemeId, camX: number, camY: numbe
       c.fill();
     }
   c.globalAlpha = 1;
+}
+
+function aurora(c: Ctx, w: number, h: number, t: number) {
+  ["#a6f5d5", "#b9d4ff", "#f3bff0"].forEach((col, i) => {
+    c.beginPath();
+    for (let x = 0; x <= w + 40; x += 40) c.lineTo(x, h * (0.1 + i * 0.075) + Math.sin(x / 210 + t * 0.35 + i) * 26);
+    c.lineWidth = 44;
+    c.strokeStyle = col;
+    c.globalAlpha = 0.34;
+    c.stroke();
+  });
+  c.globalAlpha = 1;
+}
+function shafts(c: Ctx, w: number, h: number, t: number, camX: number) {
+  for (let i = 0; i < 6; i++) {
+    const x = ((i * 290 - camX * 0.05) % (w + 300) + w + 300) % (w + 300) - 100;
+    c.globalAlpha = 0.1 + Math.sin(t * 0.7 + i * 2) * 0.04;
+    c.beginPath();
+    c.moveTo(x, -10);
+    c.lineTo(x + 90, -10);
+    c.lineTo(x - 70, h);
+    c.lineTo(x - 250, h);
+    c.closePath();
+    c.fillStyle = "#fff";
+    c.fill();
+  }
+  c.globalAlpha = 0.6;
+  c.beginPath();
+  for (let x = 0; x <= w + 20; x += 20) c.lineTo(x, 8 + Math.sin(x / 46 + t * 1.6) * 5);
+  c.lineWidth = 6;
+  c.strokeStyle = "#e4faff";
+  c.stroke();
+  c.globalAlpha = 1;
+}
+function iceberg(c: Ctx, x: number, y: number, s: number) {
+  c.beginPath();
+  c.moveTo(x - 70 * s, y);
+  c.lineTo(x - 42 * s, y - 62 * s);
+  c.lineTo(x - 14 * s, y - 50 * s);
+  c.lineTo(x + 14 * s, y - 104 * s);
+  c.lineTo(x + 72 * s, y);
+  c.closePath();
+  c.fillStyle = "#e9f7ff";
+  c.fill();
+  c.beginPath();
+  c.moveTo(x + 14 * s, y - 104 * s);
+  c.lineTo(x + 72 * s, y);
+  c.lineTo(x + 20 * s, y);
+  c.closePath();
+  c.fillStyle = "#b5dcf3";
+  c.fill();
+}
+function igloo(c: Ctx, x: number, y: number) {
+  c.beginPath();
+  c.arc(x, y, 54, Math.PI, TAU);
+  c.fillStyle = "#fff";
+  c.fill();
+  c.lineWidth = 3;
+  c.strokeStyle = "#b9dcf0";
+  for (const r of [18, 36]) {
+    c.beginPath();
+    c.moveTo(x - Math.sqrt(54 * 54 - r * r), y - r);
+    c.lineTo(x + Math.sqrt(54 * 54 - r * r), y - r);
+    c.stroke();
+  }
+  c.beginPath();
+  c.arc(x + 14, y, 20, Math.PI, TAU);
+  c.fillStyle = "#6fa7cb";
+  c.fill();
+}
+function snowPine(c: Ctx, x: number, y: number, s: number) {
+  for (let i = 0; i < 3; i++) {
+    const r = (36 - i * 9) * s;
+    const b = y - i * 24 * s;
+    c.beginPath();
+    c.moveTo(x - r, b);
+    c.lineTo(x, b - 44 * s);
+    c.lineTo(x + r, b);
+    c.fillStyle = "#8fc7c4";
+    c.fill();
+    c.beginPath();
+    c.moveTo(x - r * 0.45, b - 24 * s);
+    c.lineTo(x, b - 44 * s);
+    c.lineTo(x + r * 0.45, b - 24 * s);
+    c.fillStyle = "#fff";
+    c.fill();
+  }
+}
+function pyramid(c: Ctx, x: number, y: number, s: number) {
+  c.beginPath();
+  c.moveTo(x - 110 * s, y);
+  c.lineTo(x, y - 130 * s);
+  c.lineTo(x + 110 * s, y);
+  c.fillStyle = "#ffd596";
+  c.fill();
+  c.beginPath();
+  c.moveTo(x, y - 130 * s);
+  c.lineTo(x + 110 * s, y);
+  c.lineTo(x + 26 * s, y);
+  c.fillStyle = "#e0a563";
+  c.fill();
+  heart(c, x - 22 * s, y - 38 * s, 10 * s);
+  c.fillStyle = "#e0a563";
+  c.fill();
+}
+function cactus(c: Ctx, x: number, y: number, s: number) {
+  c.strokeStyle = "#8fbf74";
+  c.lineWidth = 17 * s;
+  c.lineCap = c.lineJoin = "round";
+  c.beginPath();
+  c.moveTo(x, y);
+  c.lineTo(x, y - 74 * s);
+  c.stroke();
+  c.lineWidth = 11 * s;
+  c.beginPath();
+  c.moveTo(x, y - 30 * s);
+  c.lineTo(x - 23 * s, y - 30 * s);
+  c.lineTo(x - 23 * s, y - 54 * s);
+  c.moveTo(x, y - 40 * s);
+  c.lineTo(x + 23 * s, y - 40 * s);
+  c.lineTo(x + 23 * s, y - 66 * s);
+  c.stroke();
+}
+function oasis(c: Ctx, x: number, y: number) {
+  ellipse(c, x, y - 5, 72, 11);
+  c.fillStyle = "#74d3ea";
+  c.fill();
+  for (const [dx, h] of [[-46, 74], [40, 92]]) {
+    c.lineWidth = 8;
+    c.lineCap = "round";
+    c.strokeStyle = "#b67b45";
+    c.beginPath();
+    c.moveTo(x + dx, y - 6);
+    c.quadraticCurveTo(x + dx + 2, y - h / 2, x + dx + 12, y - h);
+    c.stroke();
+    c.lineWidth = 9;
+    c.strokeStyle = "#6dbb72";
+    for (let i = 0; i < 5; i++) {
+      const a = Math.PI + (i * Math.PI) / 4;
+      c.beginPath();
+      c.moveTo(x + dx + 12, y - h);
+      c.quadraticCurveTo(x + dx + 12 + Math.cos(a) * 26, y - h + Math.sin(a) * 26 - 7, x + dx + 12 + Math.cos(a) * 44, y - h + Math.sin(a) * 22 + 13);
+      c.stroke();
+    }
+  }
+}
+function roundTree(c: Ctx, x: number, y: number, col: string, s: number) {
+  c.fillStyle = "#a88462";
+  c.fillRect(x - 6 * s, y - 60 * s, 12 * s, 62 * s);
+  c.fillStyle = col;
+  c.beginPath();
+  for (const [dx, dy, r] of [[-22, -66, 27], [22, -68, 26], [0, -94, 32]]) {
+    c.moveTo(x + dx * s + r * s, y + dy * s);
+    c.arc(x + dx * s, y + dy * s, r * s, 0, TAU);
+  }
+  c.fill();
+}
+function waterfall(c: Ctx, x: number, y: number, t: number) {
+  c.fillStyle = "#9db5b8";
+  rounded(c, x - 72, y - 150, 144, 160, 34);
+  c.fill();
+  c.fillStyle = "#8ddcf5";
+  c.fillRect(x - 34, y - 150, 68, 152);
+  c.fillStyle = "rgba(255,255,255,0.8)";
+  for (let i = 0; i < 9; i++) {
+    const k = (t * 0.7 + hash(i)) % 1;
+    c.fillRect(x - 30 + i * 7, y - 148 + k * 118, 3.4, 26);
+  }
+  for (let i = 0; i < 5; i++) {
+    ellipse(c, x - 38 + i * 19, y - 4 + Math.sin(t * 5 + i) * 3, 15, 10);
+    c.fill();
+  }
+}
+function school(c: Ctx, x: number, y: number, dir: 1 | -1, col: string, t: number) {
+  c.fillStyle = col;
+  c.globalAlpha = 0.62;
+  for (let i = 0; i < 7; i++) {
+    const fx = x + (hash(i) - 0.5) * 170;
+    const fy = y + (hash(i + 9) - 0.5) * 84 + Math.sin(t * 2 + i) * 5;
+    ellipse(c, fx, fy, 13, 8);
+    c.fill();
+    c.beginPath();
+    c.moveTo(fx - dir * 9, fy);
+    c.lineTo(fx - dir * 22, fy - 8);
+    c.lineTo(fx - dir * 22, fy + 8);
+    c.fill();
+  }
+  c.globalAlpha = 1;
+}
+function coral(c: Ctx, x: number, y: number, col: string, s: number) {
+  c.strokeStyle = col;
+  c.lineCap = c.lineJoin = "round";
+  c.lineWidth = 12 * s;
+  c.beginPath();
+  c.moveTo(x, y);
+  c.lineTo(x, y - 62 * s);
+  c.moveTo(x, y - 18 * s);
+  c.quadraticCurveTo(x - 28 * s, y - 22 * s, x - 27 * s, y - 50 * s);
+  c.moveTo(x, y - 28 * s);
+  c.quadraticCurveTo(x + 28 * s, y - 32 * s, x + 25 * s, y - 64 * s);
+  c.stroke();
+}
+function seaCastle(c: Ctx, x: number, y: number) {
+  c.fillStyle = "#7fc3ea";
+  for (const [dx, w, h] of [[-52, 26, 84], [-26, 52, 62], [26, 26, 100]]) {
+    c.fillRect(x + dx, y - h, w, h + 4);
+    if (w < 40) {
+      c.beginPath();
+      c.moveTo(x + dx - 6, y - h);
+      c.lineTo(x + dx + w / 2, y - h - 38);
+      c.lineTo(x + dx + w + 6, y - h);
+      c.fill();
+    }
+  }
+  c.fillStyle = "#ffe9a8";
+  for (const [dx, dy] of [[-39, -56], [39, -72], [0, -40]]) {
+    heart(c, x + dx, y + dy, 7);
+    c.fill();
+  }
 }
 
 function cloud(c: Ctx, x: number, y: number, s: number, col: string, face: boolean) {
@@ -483,7 +749,7 @@ export function drawGround(c: Ctx, rows: string[], theme: ThemeId, c0: number, c
         c.strokeStyle = s.edge;
         c.stroke();
         c.lineCap = "round";
-        if (theme !== "beach" && !slope && hash(col * 9.1) > 0.55) {
+        if (!["beach", "ice", "desert", "sea"].includes(theme) && !slope && hash(col * 9.1) > 0.55) {
           const gx = x + 12 + hash(col) * 36;
           c.beginPath();
           for (const k of [-5, 0, 5]) {

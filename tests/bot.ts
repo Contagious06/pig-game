@@ -5,7 +5,8 @@ import type { PlayerInput, World } from "../src/game/world";
 export function bot(w: World, id: number): PlayerInput {
   const p = w.players.find((q) => q.id === id)!;
   const v = p.vehicle;
-  if (v?.type === "H") return { x: 1, jump: v.y > 420, action: false, fun: false };
+  if (v?.type === "H" || v?.type === "S") return { x: 1, jump: v.y > 420, action: false, fun: false };
+  if (w.swim) return { x: 1, jump: p.y > 330, action: false, fun: false };
   const b = v ?? p;
   const ahead = (b.x + b.w / 2 + 34) / TILE;
   const feet = Math.floor((b.y - 1) / TILE);

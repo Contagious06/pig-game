@@ -24,7 +24,7 @@ interface Tune {
 }
 
 // Original tunes. Each is sixteen bars: a tune, a repeat with a turn, a lift and a way home.
-const TUNES: Record<ThemeId | "menu", Tune> = {
+export const TUNES: Record<ThemeId | "menu", Tune> = {
   menu: {
     bpm: 112, key: 65, swing: 0.12, lead: "marimba", chord: "pluck",
     chords: [0, 3, 4, 0, 5, 3, 4, 4, 0, 3, 4, 0, 3, 4, 0, 0],
@@ -60,6 +60,30 @@ const TUNES: Record<ThemeId | "menu", Tune> = {
     chords: [0, 5, 3, 4, 0, 5, 3, 4, 3, 4, 2, 5, 3, 4, 0, 0],
     melody: "7.4. 2.4.|5.7. 9...|7.5. 3.5.|6.8. 4...|7.4. 2.4.|9.7. 5.7.|a.9. 7.5.|8... ----|5.7. a.9.|8.6. 4...|6.4. 9.6.|7... 5...|5.7. 5.3.|4.6. 8.6.|7... 4.2.|7... ----",
     kick: "x...x...", snare: "...x..x.", hat: "x.x.x.x.",
+  },
+  ice: {
+    bpm: 132, key: 65, swing: 0.16, lead: "musicbox", chord: "pluck",
+    chords: [0, 4, 5, 4, 3, 0, 4, 4, 0, 4, 5, 3, 3, 4, 0, 0],
+    melody: "7.97 4.7.|8.64 6...|9.75 9.b.|8.6. 4...|7.53 5.7.|7.42 4...|6.46 8.9.|8... ----|7.97 4.b.|b.86 8...|9.7. 9.c.|a.9. 7...|a.a9 7.5.|8.86 4.6.|7.4. 9.8.|7... 7---",
+    kick: "x...x...", snare: "..x...x.", hat: "xxxxxxxx",
+  },
+  woods: {
+    bpm: 120, key: 67, swing: 0.2, lead: "pluck", chord: "marimba",
+    chords: [0, 3, 0, 4, 0, 3, 4, 0, 5, 3, 0, 4, 5, 3, 4, 0],
+    melody: "4.42 0.2.|5.53 5.7.|4.24 7.4.|6... 1...|4.42 0.2.|5.57 9.7.|8.64 6.8.|7... --7-|9.97 5.7.|a.75 5...|4.47 9.7.|8.6. 4...|9.97 5.9.|a.97 5.3.|4.6. 8.6.|7... 0---",
+    kick: "x..xx.x.", snare: "..x...x.", hat: "x.xxx.xx",
+  },
+  desert: {
+    bpm: 108, key: 64, swing: 0.1, lead: "steel", chord: "marimba",
+    chords: [5, 5, 4, 5, 3, 0, 4, 5, 0, 4, 5, 3, 0, 4, 3, 0],
+    melody: "5.67 9...|7.65 7.6.|4.56 8...|7.65 5...|a.97 5.7.|9.74 7...|8.76 4.6.|5... ----|7.89 b...|b.98 6.8.|9.75 9.7.|5.7. a...|9.87 4.7.|8.76 8.9.|a.97 5.7.|7... ----",
+    kick: "x..x.x..", snare: "..x...xx", hat: "x.x.x.x.",
+  },
+  sea: {
+    bpm: 92, key: 68, swing: 0.08, lead: "bell", chord: "pad",
+    chords: [0, 5, 3, 4, 0, 5, 3, 4, 3, 0, 3, 4, 5, 3, 4, 0],
+    melody: "4..7 9...|7..5 9...|a..9 7.5.|8... 6...|b..9 7...|9..7 5...|5.7. a.9.|8... ....|c..a 9.7.|9..7 4...|5.7. 9.a.|b... 8...|c..b 9.7.|a..9 7.5.|6.8. b.8.|7... ....",
+    kick: "x....x..", snare: "....x...", hat: "x..x..x.",
   },
   party: {
     bpm: 128, key: 66, swing: 0, lead: "synth", chord: "synth",
@@ -335,6 +359,23 @@ class Sound {
   click() {
     if (this.ready) this.slide("sine", 620, 900, 0.05, 0.12);
   }
+  /** A little hello that suits the animal. */
+  hello(kind: string) {
+    if (!this.ready) return;
+    if (kind === "g" || kind === "Y") {
+      for (const d of [0, 0.19]) {
+        this.slide("sawtooth", 300, 160, 0.09, 0.13, d);
+        this.hiss(this.ctx!.currentTime + d, 0.06, 700, 0.08, this.fxBus, "bandpass");
+      }
+    } else if (kind === "e") [0, 0.2, 0.4].forEach((d) => this.slide("sawtooth", 250, 330, 0.12, 0.08, d));
+    else if (kind === "S") [0, 0.1, 0.2, 0.32].forEach((d, i) => this.slide("sine", 1500 + i * 220, 2600 - i * 180, 0.08, 0.09, d));
+    else if (kind === "j") this.jingle([7, 9, 11, 14, 11], 0.12, "bell", 0.16);
+    else if ("ikl".includes(kind)) [0, 0.08, 0.17].forEach((d, i) => this.slide("sine", 420 + i * 160, 880 + i * 200, 0.07, 0.12, d));
+    else [0, 0.09, 0.2].forEach((d, i) => this.slide("sine", 1150 + i * 130, 1500 + i * 130, 0.05, 0.1, d));
+  }
+  swim() {
+    if (this.ready) [0, 0.05].forEach((d) => this.slide("sine", 260 + Math.random() * 120, 620, 0.08, 0.09, d));
+  }
   quack() {
     if (!this.ready) return;
     this.slide("sawtooth", 620, 430, 0.09, 0.07);
@@ -368,7 +409,7 @@ class Sound {
     [0, 0.09, 0.18].forEach((d, i) => this.slide("sine", 760 + i * 90, 980 + i * 90, 0.06, 0.08, d + 0.1));
   }
   /** Motor or rotor hum that follows a vehicle; 0 turns it off. */
-  motor(level: number, kind: "C" | "H" | "U" = "C") {
+  motor(level: number, kind = "C") {
     if (!this.ctx) return;
     const c = this.ctx;
     if (!this.engine) {
@@ -393,7 +434,7 @@ class Sound {
     }
     const { osc, lfo, gain } = this.engine;
     const now = c.currentTime;
-    gain.gain.setTargetAtTime(kind === "U" || !this.ready ? 0 : level > 0 ? 0.045 + level * 0.03 : 0, now, 0.08);
+    gain.gain.setTargetAtTime((kind !== "C" && kind !== "H") || !this.ready ? 0 : level > 0 ? 0.045 + level * 0.03 : 0, now, 0.08);
     osc.frequency.setTargetAtTime(kind === "H" ? 88 : 58 + level * 62, now, 0.1);
     lfo.frequency.setTargetAtTime(kind === "H" ? 15 + level * 4 : 24 + level * 16, now, 0.1);
   }

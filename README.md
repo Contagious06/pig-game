@@ -21,6 +21,8 @@ Then open http://localhost:3000. For the finished version, use `npm run build` a
 | Spin, oink, honk | Q | / | Y | |
 | Pause | Esc or P | Esc or P | Menu | Pause button |
 
+In Mermaid Sea, hold jump to swim up and let go to sink gently.
+
 To join during a level, press A on a spare controller, or Enter for the other half of the keyboard. A player on their own can use either half.
 
 ## Where things are
@@ -28,9 +30,9 @@ To join during a level, press A on a spare controller, or Enter for the other ha
 | Path | What it does |
 | --- | --- |
 | `src/game/level.ts` | Level format, the list of pieces and the friendly checks |
-| `src/game/levels.ts` | The six official levels and Surprise me |
+| `src/game/levels.ts` | The ten official levels and Surprise me |
 | `src/game/world.ts` | All the rules and movement, with no drawing or sound |
-| `src/game/view.ts`, `scenery.ts`, `sprites.ts` | Drawing; all the art is code |
+| `src/game/view.ts`, `scenery.ts`, `sprites.ts`, `animals.ts` | Drawing; all the art is code |
 | `src/game/audio.ts` | Music and sounds, made in the browser |
 | `src/game/input.ts` | Keyboard, mouse, touch and controllers |
 | `src/components/` | Menus, the play screen and the level designer |

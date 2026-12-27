@@ -1,4 +1,5 @@
 import { TILE } from "./level";
+import { drawFriend } from "./animals";
 import { drawBackground, drawGround } from "./scenery";
 import {
   INK, PUDDLE_COLOURS, RAINBOW, drawBubble, drawButterfly, drawDuck, drawGoal, drawGrumpy, drawMushroom, drawPickup, drawPig, drawProp, drawPuddle,
@@ -46,12 +47,13 @@ export function drawScene(c: Ctx, w: World, t: number, x0: number, x1: number, p
   for (const p of w.puddles) if (seen((p.x0 + p.x1) / 2, 500)) drawPuddle(c, p.type, p.x0, p.x1, p.y, t, p.wobble, p.splashed, p.note);
   for (const m of w.mushrooms) if (seen(m.x)) drawMushroom(c, m.x, m.y, m.t, t);
   for (const p of w.props) if (p.type === "T" && seen(p.x)) drawTrampoline(c, p.x, p.y, t);
-  for (const m of w.mummies) if (seen(m.x)) drawDuck(c, m.x, m.y, t, true, -1, m.t > 0);
+  for (const f of w.friends) if (seen(f.x)) drawFriend(c, f.type, f.x, f.y, f.met ? f.t : t, f.met, t);
+  for (const m of w.mummies) if (seen(m.x)) drawDuck(c, m.x, m.y, t, true, -1, m.t > 0, theme);
   for (const g of w.grumpies) if (seen(g.x)) drawGrumpy(c, g.x, g.y, theme, g.t, g.cheered);
   for (const k of w.pickups) if (!k.taken && seen(k.x)) drawPickup(c, k.type, k.x, k.y, t);
   if (pigsAndCars) pigsAndCars();
   else for (const v of w.vehicles) if (seen(v.x)) drawVehicle(c, v, t, 0, () => {});
-  for (const d of w.ducklings) if (seen(d.x)) drawDuck(c, d.x, d.y, d.t, false, d.leader && !d.home ? d.leader.facing : 1, d.home);
+  for (const d of w.ducklings) if (seen(d.x)) drawDuck(c, d.x, d.y, d.t, false, d.leader && !d.home ? d.leader.facing : 1, d.home, theme);
 }
 
 export class GameView {
@@ -158,6 +160,10 @@ export class GameView {
         this.burst("star", 26, x, y, 420, { g: 180, max: 1.1 }, ["#ffd93b", "#fff", "#ffb13b"]);
         this.add("ring", x, y, { r: 130, col: "#ffe98a", max: 0.6 });
         break;
+      case "swim":
+        this.burst("bubble", 4, x, y, 90, { g: -160, r: rand(4, 9), max: 0.8 });
+        break;
+      case "greet":
       case "cheer":
       case "home":
         this.bump.hearts = 1;
@@ -388,11 +394,11 @@ export class GameView {
       if (!k) this.learnt.set(p.id, (k = { move: false, jump: false, fly: 0 }));
       if (Math.abs(p.vehicle ? p.vehicle.vx : p.vx) > 120) k.move = true;
       if (!p.grounded && p.vy < -300 && p.state === "normal") k.jump = true;
-      if (p.vehicle?.type === "H" && p.vehicle.riders[0] === p && p.vehicle.vy < -200) k.fly += 1 / 60;
+      if (p.vehicle ? "HS".includes(p.vehicle.type) && p.vehicle.riders[0] === p && p.vehicle.vy < -200 : w.swim && p.vy < -150) k.fly += 1 / 60;
       if (hint && p.state !== "rescue" && p.state !== "friendBubble") {
-        const flying = p.vehicle?.type === "H" && p.vehicle.riders[0] === p && k.fly < 0.7;
+        const flying = k.fly < 0.7 && (p.vehicle ? "HS".includes(p.vehicle.type) && p.vehicle.riders[0] === p : w.swim && k.move);
         const near = !p.vehicle && w.vehicles.some((v) => v.done && Math.abs(v.x - p.x) < 90 && Math.abs(v.y - p.y) < 100);
-        const text = flying ? hint.jump : !k.move && this.t > 0.8 ? hint.move : !p.vehicle && !k.jump && k.move && w.time > 2 ? hint.jump : near ? hint.action : null;
+        const text = flying ? hint.jump : !k.move && this.t > 0.8 ? hint.move : !p.vehicle && !w.swim && !k.jump && k.move && w.time > 2 ? hint.jump : near ? hint.action : null;
         if (text) speech(c, p.x, p.y - (p.vehicle ? 165 : 112) + Math.sin(this.t * 5) * 5, text, flying ? "up" : undefined);
       }
       if (p.idle > 10 && p.state === "normal") {

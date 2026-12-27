@@ -88,6 +88,11 @@ export default function Play({ level, seats, onSeats, onFinish, onAgain, onNext,
       rumble(device, 0.6, 180);
     };
 
+    const baby = () => {
+      const voice = { ice: "p", woods: "g", desert: "z", sea: "k" }[level.theme as "ice"];
+      if (voice) sound.hello(voice);
+      else sound.quack();
+    };
     const heard = (e: GameEvent) => {
       const device = devices.get(e.player);
       const buzz = (k: number, ms: number) => settings.rumble && device && rumble(device, k, ms);
@@ -103,15 +108,17 @@ export default function Play({ level, seats, onSeats, onFinish, onAgain, onNext,
         case "star": sound.jingle([4, 7, 11], 0.06); break;
         case "welly": sound.jingle([0, 4, 7, 9, 14], 0.09); sound.say("Golden welly!", true); break;
         case "cheer": sound.jingle([4, 5, 7], 0.08, "marimba", 0.3); sound.say("All better!"); break;
-        case "duckling": sound.quack(); break;
-        case "home": sound.quack(); sound.jingle([0, 4, 7, 11], 0.08); sound.say("Home safe!"); break;
+        case "greet": { const f = world.friends.find((q) => q.x === e.x && q.met); sound.hello(f?.type ?? "p"); sound.jingle([4, 7], 0.07, "bell", 0.1); sound.say("Hello!"); break; }
+        case "swim": sound.swim(); break;
+        case "duckling": baby(); break;
+        case "home": baby(); sound.jingle([0, 4, 7, 11], 0.08); sound.say("Home safe!"); break;
         case "boing": sound.boing(); buzz(0.35, 90); break;
         case "jump": sound.jump(); break;
         case "land": sound.land(); break;
         case "bump": sound.bump(); buzz(0.4, 90); break;
         case "pop": sound.pop(); break;
         case "rescue": case "friendBubble": sound.jingle([7, 4, 5, 9], 0.1); break;
-        case "honk": sound.honk(); break;
+        case "honk": { const ride = world.vehicles.find((q) => Math.abs(q.x - e.x) < 80 && q.honk > 0)?.type ?? "C"; if (ride === "C" || ride === "H") sound.honk(); else sound.hello(ride === "V" ? "p" : ride); break; }
         case "fun": sound.oink(cast.get(e.player)?.pig.pitch); break;
         case "enter": sound.jingle([0, 2, 4], 0.06, "marimba", 0.3); break;
         case "exit": sound.pop(); break;

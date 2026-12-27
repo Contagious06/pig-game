@@ -10,13 +10,14 @@ export interface PlayerInput {
 export const NO_INPUT: PlayerInput = { x: 0, jump: false, action: false, fun: false };
 
 export type PuddleType = "m" | "r" | "u" | "n";
-export type VehicleType = "C" | "H" | "U";
+export type VehicleType = "C" | "H" | "U" | "S" | "V" | "Y" | "Z";
+export type FriendType = "p" | "e" | "g" | "q" | "z" | "i" | "j" | "k" | "l";
 
 /** Things that happened, for sound and sparkles. The simulation itself never draws or plays anything. */
 export type GameEvent =
   | { type: "splash"; x: number; y: number; size: number; puddle: PuddleType; note: number; player: number; first: boolean }
   | { type: "giantSplash"; x: number; y: number; player: number }
-  | { type: "heart" | "star" | "welly" | "cheer" | "duckling" | "home" | "boing" | "jump" | "land" | "bump" | "pop" | "rescue" | "honk" | "fun" | "enter" | "exit" | "finale" | "friendBubble" | "bridge" | "return"; x: number; y: number; player: number };
+  | { type: "greet" | "heart" | "star" | "welly" | "cheer" | "duckling" | "home" | "boing" | "jump" | "swim" | "land" | "bump" | "pop" | "rescue" | "honk" | "fun" | "enter" | "exit" | "finale" | "friendBubble" | "bridge" | "return"; x: number; y: number; player: number };
 
 export interface Body {
   /** Centre. */
@@ -108,13 +109,21 @@ export interface Grumpy {
   bumps: number;
   t: number;
 }
+/** An animal to say hello to. */
+export interface Friend {
+  type: FriendType;
+  x: number;
+  y: number;
+  met: boolean;
+  t: number;
+}
 export interface Spot {
   x: number;
   y: number;
   t: number;
 }
 export interface Prop {
-  type: "f" | "t" | "B" | "F" | "K" | "X" | "T";
+  type: "R" | "f" | "t" | "B" | "F" | "K" | "X" | "T";
   x: number;
   y: number;
   col: number;
@@ -132,7 +141,13 @@ const RUN = 340;
 const sign = (n: number) => (n > 0 ? 1 : n < 0 ? -1 : 0);
 const approach = (v: number, to: number, by: number) => (v < to ? Math.min(to, v + by) : Math.max(to, v - by));
 
-export const VEHICLE_SIZE: Record<VehicleType, [number, number]> = { C: [116, 74], H: [124, 104], U: [100, 84] };
+export const VEHICLE_SIZE: Record<VehicleType, [number, number]> = { C: [116, 74], H: [124, 104], U: [100, 84], S: [128, 66], V: [120, 60], Y: [104, 84], Z: [104, 104] };
+/** Top speed and jump. Flyers and swimmers rise while jump is held instead. */
+const DRIVE: Record<VehicleType, { speed: number; jump: number }> = {
+  C: { speed: 610, jump: 800 }, H: { speed: 410, jump: 0 }, U: { speed: 500, jump: 960 }, S: { speed: 470, jump: 0 },
+  V: { speed: 660, jump: 840 }, Y: { speed: 540, jump: 960 }, Z: { speed: 440, jump: 1010 },
+};
+const flies = (t: VehicleType) => t === "H" || t === "S";
 
 export class World {
   rows: string[];
@@ -146,6 +161,9 @@ export class World {
   mummies: Spot[] = [];
   grumpies: Grumpy[] = [];
   mushrooms: Spot[] = [];
+  friends: Friend[] = [];
+  /** Under the sea everyone swims: hold jump to go up. */
+  readonly swim: boolean;
   props: Prop[] = [];
   signs: number[] = [];
   /** Columns filled in to help a stuck player. */
@@ -164,6 +182,7 @@ export class World {
 
   constructor(readonly level: Level, readonly opts: WorldOptions = {}) {
     this.rows = level.rows.slice();
+    this.swim = level.theme === "sea";
     this.width = this.rows[0].length * TILE;
     let start: { x: number; y: number } | null = null;
     let goal: { x: number; y: number } | null = null;
@@ -183,15 +202,16 @@ export class World {
         else if (ch === "E") this.mummies.push({ x, y, t: 0 });
         else if (ch === "G") this.grumpies.push({ x, y, cheered: false, bumps: 0, t: 0 });
         else if (ch === "o") this.mushrooms.push({ x, y, t: 0 });
-        else if (ch === "C" || ch === "H" || ch === "U") {
-          const [w, h] = VEHICLE_SIZE[ch];
+        else if ("pegqzijkl".includes(ch)) this.friends.push({ type: ch as FriendType, x, y, met: false, t: c * 0.7 });
+        else if (ch in VEHICLE_SIZE) {
+          const [w, h] = VEHICLE_SIZE[ch as VehicleType];
           this.vehicles.push({
-            type: ch, x, y, w, h, vx: 0, vy: 0, grounded: true, ramp: 0, homeX: x, homeY: y, safeX: x, safeY: y, facing: 1,
+            type: ch as VehicleType, x, y, w, h, vx: 0, vy: 0, grounded: true, ramp: 0, homeX: x, homeY: y, safeX: x, safeY: y, facing: 1,
             riders: [], done: false, wheel: 0, tilt: 0, squash: 0, rescue: 0, fromX: x, fromY: y, away: 0, honk: 0,
           });
         } else if (ch === "P") start = { x, y };
         else if (ch === "M") goal = { x, y };
-        else if ("ftBFKXT".includes(ch) && ch !== ".") {
+        else if ("RftBFKXT".includes(ch) && ch !== ".") {
           this.props.push({ type: ch as Prop["type"], x, y, col: c });
           if (ch === "X") this.signs.push(x);
           if (ch === "T") this.trampX = x;
@@ -201,7 +221,7 @@ export class World {
     this.start = start ?? { x: 100, y: ((floorRow(this.rows, 1) ?? LEVEL_H - 3)) * TILE };
     this.goal = goal ?? { x: this.width - 300, y: (floorRow(this.rows, Math.floor(this.width / TILE) - 5) ?? LEVEL_H - 3) * TILE };
     this.totalWellies = this.pickups.filter((p) => p.type === "w").length;
-    if (opts.easy) this.bridgeSmallGaps();
+    if (opts.easy && !this.swim) this.bridgeSmallGaps();
   }
 
   get rainbow(): number {
@@ -378,6 +398,7 @@ export class World {
     for (const p of this.puddles) p.wobble = Math.max(0, p.wobble - dt * 1.6);
     for (const m of this.mushrooms) m.t = Math.max(0, m.t - dt * 2.5);
     for (const g of this.grumpies) g.t += dt;
+    for (const f of this.friends) f.t += dt;
     for (const m of this.mummies) m.t = Math.max(0, m.t - dt);
     if (this.phase !== "play") {
       this.updateFinale(dt);
@@ -474,7 +495,7 @@ export class World {
       p.facing = x > 0 ? 1 : -1;
       const turning = sign(p.vx) !== 0 && sign(p.vx) !== sign(x);
       p.vx = approach(p.vx, sign(x) * top, (turning ? 4200 : 2300) * (p.grounded ? 1 : 0.75) * dt);
-    } else if (p.stun <= 0) p.vx = approach(p.vx, 0, (p.grounded ? 2600 : 900) * dt);
+    } else if (p.stun <= 0) p.vx = approach(p.vx, 0, (p.grounded ? (this.level.theme === "ice" ? 750 : 2600) : 900) * dt);
     p.run += Math.abs(p.vx) * dt;
 
     // Jumping, with a little forgiveness either side of the ledge
@@ -490,6 +511,15 @@ export class World {
         p.buffer = 0;
         this.emit("pop", p.x, p.y - 30, p.id);
       }
+    } else if (this.swim) {
+      p.buffer = 0;
+      if (pressed) {
+        p.squash = -0.15;
+        this.emit("swim", p.x, p.y - 10, p.id);
+      }
+      const up = input.jump && p.y - p.h > 40;
+      p.vy = up ? approach(p.vy, -270, 1500 * dt) : approach(p.vy, p.y - p.h > 40 ? 150 : 60, 620 * dt);
+      p.floating = !p.grounded;
     } else {
       if (p.buffer > 0 && p.coyote > 0) {
         p.vy = -JUMP * (p.rainbow > 0 ? 1.14 : 1) * (this.opts.easy ? 1.08 : 1);
@@ -504,7 +534,7 @@ export class World {
     }
 
     const { landed, speed, wall } = this.move(p, dt);
-    if (wall && Math.abs(x) > 0.15) this.ledgeHelp(p, sign(x));
+    if (wall && !this.swim && Math.abs(x) > 0.15) this.ledgeHelp(p, sign(x));
     if (landed === "~") {
       p.vy = -1060;
       p.grounded = false;
@@ -512,7 +542,7 @@ export class World {
       this.emit("boing", p.x, p.y, p.id);
     } else if (landed && speed > 120) {
       p.squash = Math.min(0.42, speed / 1900);
-      if (!this.touchPuddle(p, p, speed)) this.emit("land", p.x, p.y, p.id);
+      if (!this.touchPuddle(p, p, this.swim ? speed * 4 : speed)) this.emit("land", p.x, p.y, p.id);
     } else if (p.grounded && Math.abs(p.vx) > 60) {
       p.splashStep -= dt;
       if (p.splashStep <= 0) {
@@ -605,6 +635,13 @@ export class World {
         this.emit("welly", k.x, k.y, p.id);
       }
     }
+    for (const f of this.friends) {
+      if (f.met || Math.abs(f.x - x) > r + 26 || Math.abs(f.y - 30 - y) > r + 26) continue;
+      f.met = true;
+      f.t = 0;
+      this.hearts += 3;
+      this.emit("greet", f.x, f.y - 60, p.id);
+    }
     for (const d of this.ducklings) {
       if (d.leader || d.home || Math.abs(d.x - x) > r + 14 || Math.abs(d.y - 20 - y) > r + 14) continue;
       d.leader = p;
@@ -652,7 +689,7 @@ export class World {
   }
 
   private canGetOut(v: Vehicle) {
-    if (v.grounded) return true;
+    if (v.grounded || this.swim) return true;
     const col = Math.floor(v.x / TILE);
     const row = Math.floor(v.y / TILE);
     for (let r = row; r < row + 5; r++) if (this.solid(col, r) || cell(this.rows, col, r) === "=") return true;
@@ -693,12 +730,12 @@ export class World {
     const input = { ...((driver && inputs.get(driver.id)) || NO_INPUT) };
     if (driver && this.opts.autoRun && Math.abs(input.x) < 0.2) input.x = 1;
     const pressed = driver ? input.jump && !driver.prev.jump : false;
-    const speed = v.type === "C" ? 610 : v.type === "U" ? 500 : 410;
+    const { speed, jump } = DRIVE[v.type];
     const beforeX = v.x;
     if (Math.abs(input.x) > 0.15) v.facing = input.x > 0 ? 1 : -1;
-    v.vx = approach(v.vx, Math.abs(input.x) > 0.15 ? sign(input.x) * speed * Math.min(1, Math.abs(input.x) * 1.15) : 0, (v.type === "H" ? 700 : 950) * dt);
+    v.vx = approach(v.vx, Math.abs(input.x) > 0.15 ? sign(input.x) * speed * Math.min(1, Math.abs(input.x) * 1.15) : 0, (flies(v.type) ? 700 : 950) * dt);
 
-    if (v.type === "H" && driver) {
+    if (flies(v.type) && driver) {
       const up = input.jump ? -310 : v.y < 1 ? 60 : 140;
       v.vy = approach(v.vy, up, 1500 * dt);
       if (v.y - v.h < -40 && v.vy < 0) v.vy = 0;
@@ -711,23 +748,23 @@ export class World {
     } else {
       driver && (driver.buffer = pressed ? 0.15 : Math.max(0, driver.buffer - dt));
       if (driver && driver.buffer > 0 && v.grounded) {
-        v.vy = v.type === "U" ? -960 : -800;
+        v.vy = -jump;
         driver.buffer = 0;
         v.grounded = false;
         v.squash = -0.2;
         this.emit("jump", v.x, v.y, driver.id);
       }
       const glide = v.type === "U" && input.jump && v.vy > 0;
-      v.vy = glide ? approach(v.vy, 120, 2600 * dt) : Math.min(1000, v.vy + GRAVITY * dt);
+      v.vy = glide ? approach(v.vy, 120, 2600 * dt) : Math.min(this.swim ? 160 : 1000, v.vy + GRAVITY * dt);
       const tilt = v.grounded ? (this.slopeAt(v.x, v.y) !== null ? (v.ramp < -20 ? -0.42 : v.ramp > 20 ? 0.42 : 0) * 1 : 0) : Math.max(-0.3, Math.min(0.3, v.vy / 2600)) * v.facing;
       v.tilt += (tilt - v.tilt) * Math.min(1, dt * 12);
     }
     const { landed, speed: fall, wall } = this.move(v, dt);
     v.wheel += (v.vx * dt) / 20;
-    if (wall && driver && Math.abs(input.x) > 0.15 && v.type !== "H") this.ledgeHelp(v, sign(input.x));
-    if (wall && driver && Math.abs(input.x) > 0.5 && v.type !== "H" && v.grounded) {
+    if (wall && driver && Math.abs(input.x) > 0.15 && !flies(v.type)) this.ledgeHelp(v, sign(input.x));
+    if (wall && driver && Math.abs(input.x) > 0.5 && !flies(v.type) && v.grounded) {
       // Bump and hop over anything too tall to drive over.
-      v.vy = v.type === "U" ? -960 : -800;
+      v.vy = -jump;
       v.grounded = false;
       v.honk = 0.25;
       this.emit("bump", v.x + v.facing * 50, v.y - 40, driver.id);

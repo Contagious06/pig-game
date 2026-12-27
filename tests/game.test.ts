@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { TILE, blankLevel, cell, checkLevel, floorRow, parseLevel, setCell } from "../src/game/level";
+import { THEMES, TILE, blankLevel, cell, checkLevel, floorRow, parseLevel, setCell } from "../src/game/level";
 import { LEVELS, surpriseLevel } from "../src/game/levels";
 import { NO_INPUT, World } from "../src/game/world";
 
@@ -76,6 +76,16 @@ describe("friendly rules", () => {
     expect(v.x).toBe(v.homeX);
     expect(v.done).toBe(false);
   });
+  it("lets the pig swim up and down under the sea", () => {
+    const w = new World(blankLevel(60, "sea"));
+    const p = w.addPlayer(0);
+    play(w, 1, () => NO_INPUT);
+    const floor = p.y;
+    play(w, 1.5, () => ({ ...NO_INPUT, jump: true }));
+    expect(p.y).toBeLessThan(floor - 200);
+    play(w, 6, () => NO_INPUT);
+    expect(p.y).toBe(floor);
+  });
   it("grumpy friends can never block the way", () => {
     const level = blankLevel(60);
     const w = new World({ ...level, rows: setCell(level.rows, 12, 10, "G") });
@@ -104,8 +114,8 @@ describe("level designer", () => {
     for (const bad of [null, 3, {}, { ...blankLevel(), rows: ["#"] }, { ...blankLevel(), theme: "moon" }]) expect(parseLevel(bad)).toBeNull();
   });
   it("Surprise Me always makes a level that can be finished", () => {
-    for (let i = 0; i < 40; i++) {
-      const level = surpriseLevel("farm");
+    for (let i = 0; i < 60; i++) {
+      const level = surpriseLevel(THEMES[i % THEMES.length]);
       expect(checkLevel(level)).toEqual([]);
       const w = new World(level);
       w.addPlayer(0);

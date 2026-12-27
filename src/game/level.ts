@@ -7,7 +7,7 @@ export const LEVEL_H = 14;
 export const MIN_W = 24;
 export const MAX_W = 260;
 
-export const THEMES = ["farm", "hills", "clouds", "beach", "forest", "party"] as const;
+export const THEMES = ["farm", "hills", "clouds", "beach", "forest", "ice", "woods", "desert", "sea", "party"] as const;
 export type ThemeId = (typeof THEMES)[number];
 
 /**
@@ -49,17 +49,31 @@ export const PIECES: Piece[] = [
   { ch: "h", name: "Heart", group: "Treasure", kid: true },
   { ch: "s", name: "Star", group: "Treasure", kid: true },
   { ch: "w", name: "Golden welly", group: "Treasure" },
-  { ch: "D", name: "Duckling", group: "Friends", kid: true },
-  { ch: "E", name: "Mummy duck", group: "Friends" },
+  { ch: "D", name: "Lost baby", group: "Friends", kid: true },
+  { ch: "E", name: "Baby's mummy", group: "Friends" },
   { ch: "G", name: "Grumpy friend", group: "Friends" },
+  { ch: "p", name: "Penguin", group: "Friends", kid: true },
+  { ch: "e", name: "Seal", group: "Friends" },
+  { ch: "g", name: "Doggy", group: "Friends", kid: true },
+  { ch: "q", name: "Squirrel", group: "Friends" },
+  { ch: "z", name: "Meerkat", group: "Friends" },
+  { ch: "i", name: "Fish", group: "Friends", kid: true },
+  { ch: "j", name: "Mermaid", group: "Friends", kid: true },
+  { ch: "k", name: "Turtle", group: "Friends" },
+  { ch: "l", name: "Jellyfish", group: "Friends" },
   { ch: "C", name: "Mud buggy", group: "Vehicles", kid: true },
   { ch: "H", name: "Heart-copter", group: "Vehicles", kid: true },
   { ch: "U", name: "Rainbow unicorn", group: "Vehicles", kid: true },
+  { ch: "S", name: "Dolphin", group: "Vehicles", kid: true },
+  { ch: "V", name: "Penguin sled", group: "Vehicles" },
+  { ch: "Y", name: "Giant doggy", group: "Vehicles", kid: true },
+  { ch: "Z", name: "Camel", group: "Vehicles" },
   { ch: "X", name: "Get-out sign", group: "Vehicles" },
   { ch: "f", name: "Flowers", group: "Pretty things", kid: true },
   { ch: "t", name: "Tree", group: "Pretty things" },
   { ch: "B", name: "Bush", group: "Pretty things" },
   { ch: "F", name: "Fence", group: "Pretty things" },
+  { ch: "R", name: "Treehouse", group: "Pretty things" },
   { ch: "K", name: "Arrow sign", group: "Pretty things" },
   { ch: "P", name: "Start", group: "Start and finish", single: true },
   { ch: "T", name: "Trampoline", group: "Start and finish", single: true },
@@ -141,6 +155,7 @@ export const MAX_STEP = 3;
 /** Friendly checks: things that would stop a child finishing the level. */
 export function checkLevel(level: Level): Problem[] {
   const { rows } = level;
+  const swim = level.theme === "sea";
   const w = rows[0].length;
   const out: Problem[] = [];
   const start = find(rows, "P");
@@ -162,17 +177,19 @@ export function checkLevel(level: Level): Problem[] {
   const to = goal?.col ?? w - 1;
   const helis: [number, number][] = [];
   for (let c = 0; c < w; c++)
-    if (rows.some((r) => r[c] === "H")) {
+    if (rows.some((r) => r[c] === "H" || r[c] === "S")) {
       let end = to;
       for (let e = c; e <= to; e++) if (rows.some((r) => r[e] === "X")) { end = e; break; }
       helis.push([c, end]);
     }
-  const flown = (c: number) => helis.some(([a, b]) => c >= a && c <= b);
+  const flown = (c: number) => swim || helis.some(([a, b]) => c >= a && c <= b);
 
   let gapStart = -1;
   let reach: number[] = [];
   for (let c = from; c <= to; c++) {
     const here = standRows(rows, c);
+    if (swim && rows.every((r) => r[c] === "#"))
+      out.push({ text: "This wall goes all the way up, so there is no way to swim past.", col: c, fix: (r) => [2, 3, 4, 5].reduce((n, row) => setCell(n, c, row, "."), r) });
     if (!here.length) {
       if (gapStart < 0) gapStart = c;
       continue;
@@ -209,7 +226,7 @@ export function checkLevel(level: Level): Problem[] {
     gapStart = -1;
   }
   if (rows.some((r) => r.includes("D")) && !rows.some((r) => r.includes("E")))
-    out.push({ text: "The duckling has no mummy duck to go home to.", col: from, fix: placeOnFloor("E", Math.max(0, to - 8), -1) });
+    out.push({ text: "The lost baby has no mummy to go home to.", col: from, fix: placeOnFloor("E", Math.max(0, to - 8), -1) });
   return out;
 }
 

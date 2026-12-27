@@ -173,6 +173,75 @@ const sweetheartForest = new Builder()
   .finish()
   .build("sweetheart-forest", "Sweetheart Forest", "forest");
 
+const penguinSlide = new Builder()
+  .flat(16, "P2 f0 p5 m7-8 h10-12^2 K13 p14")
+  .up(2).flat(4, "h0-3 p2").down(2)
+  .flat(10, "e3 r6-7 h8-9^2")
+  .flat(8, "V2 K5 p7")
+  .flat(14, "h0-4 m6-8 h10-12^2")
+  .down(1).flat(10, "h1-5 m7-8").up(2)
+  .gap(3, "h0^3 h1^4 h2^3 w1^6")
+  .flat(12, "m3-5 p8 h9-11", 3)
+  .up(1).down(1)
+  .flat(12, "G3 m5-7 X10")
+  .flat(18, "o2 =5-7^5 h5-6^6 w7^6 D10 p12 e15")
+  .gap(5, "=2^0 h2^2")
+  .flat(12, "u3-4 h3-4^5 s4^7 m8-9", 4)
+  .flat(4, "h1-2^2", 5).flat(4, "s2^2", 6)
+  .flat(16, "=2-4^3 w3^4 p6 E9 p12 r13-14", 3)
+  .finish()
+  .build("penguin-slide", "Penguin Slide", "ice");
+
+const doggyWoods = new Builder()
+  .flat(18, "P2 t0 g5 m7-8 h10-12^2 q14 t16")
+  .flat(14, "R6 =4-8^3 h4-6^4 q7^4 m10-11 g12")
+  .flat(4, "h1-2^2", 4)
+  .gap(3, "=1^0 h1^2")
+  .flat(16, "D3 G7 m9-11 q14", 3)
+  .flat(16, "o2 R7 =5-9^3 h5-8^4 =10-11^5 w11^6 u13-14")
+  .flat(8, "g1 Y3 K6")
+  .flat(16, "m1-4 h6-8^2 m11-13 h14-15")
+  .up(2).gap(3, "h0^3 h1^4 h2^3 w1^6").flat(12, "m3-6 q9", 3)
+  .gap(4, "h0^3 h1-2^4 h3^3")
+  .flat(10, "h1-4 X7", 4)
+  .flat(16, "g3 R8 =6-10^3 h6-7^4 w8^4 q10^4 E12 r14-15", 3)
+  .flat(10, "n1-8 h2^3 h4^4 h6^3")
+  .finish()
+  .build("doggy-woods", "Doggy Woods", "woods");
+
+const dizzyDesert = new Builder()
+  .flat(16, "P2 t0 z5 m7-8 h10-12^2 K12 z14")
+  .up(2).flat(5, "h0-4^2").down(1).up(2).flat(4, "s2^3 z1").down(3)
+  .flat(14, "u3-4 h3-4^4 w4^7 t8 B10 m11-12")
+  .gap(3, "h0^3 h1^4 h2^3")
+  .flat(12, "G4 m6-8 z10", 4)
+  .flat(10, "Z3 K6 h8-9", 3)
+  .flat(14, "m1-4 h6-8^3 m10-12")
+  .flat(3, "h1", 5).flat(3, "h1", 7).flat(3, "s1^2", 8)
+  .gap(4, "h0^3 h1-2^4 h3^3 w2^5")
+  .flat(12, "m3-5 X9", 4)
+  .flat(20, "o3 =6-8^5 h6-8^6 D11 z13 r15-17", 3)
+  .gap(2, "h0-1^3")
+  .flat(16, "=2-4^3 =6-8^5 w8^6 n5-9 z11 E13", 3)
+  .finish()
+  .build("dizzy-desert", "Dizzy Desert", "desert");
+
+const mermaidSea = new Builder()
+  .flat(16, "P2 f0 i5^3 m7-8 h9-12^4 i13^5 t15")
+  .flat(10, "j4^2 h7-9^5", 4)
+  .flat(14, "u3-4 h3-5^7 l7^5 k9 i11^4", 3)
+  .flat(8, "h1-6^5 i4^3 w4", 1)
+  .flat(14, "G5 m7-9 j11^2 t13", 4)
+  .flat(6, "h1-4^2", 7)
+  .flat(12, "S4^2 K8 h10-11^3", 3)
+  .flat(40, "h2-4^3 h7-9^6 i11^5 =13-15^4 h13-15^5 l18^6 m20-22 h24-26^7 w28^8 i30^4 j33^3 h36-38^3", 2)
+  .flat(8, "h1-3^2 X5", 3)
+  .flat(16, "D2 k5 n7-12 h7^3 h9^5 h11^3 l14^6")
+  .flat(10, "h2-7^3 i5^5", 6)
+  .flat(18, "w2^6 E5 k8 j11^2 r13-15", 3)
+  .finish()
+  .build("mermaid-sea", "Mermaid Sea", "sea");
+
 const moonlightParty = new Builder()
   .flat(18, "P2 f4 r6-7 h9-11^2 n12-16", 3)
   .flat(4, "h1-2^2", 5).flat(4, "h1-2^2", 7).flat(4, "s1^2", 5)
@@ -193,7 +262,7 @@ const moonlightParty = new Builder()
   .finish()
   .build("moonlight-party", "Moonlight Party", "party");
 
-export const LEVELS: Level[] = [firstSplash, buggyHills, rainbowClouds, sparkleBeach, sweetheartForest, moonlightParty];
+export const LEVELS: Level[] = [firstSplash, buggyHills, rainbowClouds, sparkleBeach, sweetheartForest, penguinSlide, doggyWoods, dizzyDesert, mermaidSea, moonlightParty];
 
 /** Shuffle ready-made sections together into a fresh level. */
 export function surpriseLevel(theme: ThemeId, sections = 6): Level {
