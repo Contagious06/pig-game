@@ -5,6 +5,7 @@ A collection of browser games. The root page lists them all, with filters for ty
 | Game | Address | More about it |
 | --- | --- | --- |
 | Pig Splash | `/pig-splash` | [README](src/games/pig-splash/README.md) |
+| Worm Digger | `/worm-digger` | [README](src/games/worm-digger/README.md) |
 
 ## Run it
 

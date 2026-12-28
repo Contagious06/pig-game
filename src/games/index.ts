@@ -1,5 +1,6 @@
 import { info as pigSplash } from "./pig-splash/info";
 import type { GameInfo } from "./types";
+import { info as wormDigger } from "./worm-digger/info";
 
 /** Every game on the root page, in the order shown. */
-export const GAMES: GameInfo[] = [pigSplash];
+export const GAMES: GameInfo[] = [pigSplash, wormDigger];

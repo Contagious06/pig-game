@@ -1,0 +1,207 @@
+import type { Theme } from "./rules/room";
+import type { Noise } from "./rules/world";
+
+/** All sound for Worm Digger is made here, note by note. */
+interface Tune {
+  bpm: number;
+  /** Eighth notes, eight to a bar. A dot rests. */
+  notes: string;
+  /** One bass note a bar. */
+  roots: string;
+  wave: OscillatorType;
+}
+const SUNNY = "C5 . E5 G5 . E5 A5 G5 | E5 . D5 E5 . C5 D5 . | C5 . E5 G5 . A5 C6 A5 | G5 . E5 D5 . . . . | F5 . A5 C6 . A5 F5 . | E5 . G5 C6 . G5 E5 . | D5 E5 F5 D5 . G5 A5 B5 | C6 . G5 . C5 . . .";
+const BOUNCY = "G5 . D5 . G5 A5 B5 . | A5 . E5 . A5 . . . | G5 . D5 . G5 A5 B5 D6 | C6 B5 A5 . D5 . . . | E5 . G5 C6 . B5 A5 . | B5 . G5 E5 . . D5 . | E5 F5 G5 A5 . B5 C6 A5 | G5 . D5 . G5 . . .";
+const WOODS = "A4 . C5 E5 . D5 C5 . | D5 . F5 A5 . G5 F5 . | E5 . G5 E5 . D5 C5 . | B4 . D5 E5 . . . . | A4 . C5 E5 . A5 G5 . | F5 . E5 D5 . C5 D5 . | E5 D5 C5 B4 . C5 D5 B4 | A4 . E5 . A4 . . .";
+const DRIP = "E5 . . B5 . . A5 . | . . G5 . . . . . | D5 . . A5 . . G5 . | . . E5 . . . . . | C5 . . G5 . . F5 . | . . E5 . D5 . . . | E5 . G5 . B5 . D6 . | B5 . . . . . . .";
+const TUNES: Record<Theme, Tune> = {
+  burrow: { bpm: 96, wave: "triangle", notes: SUNNY, roots: "C3 A2 C3 G2 F2 C3 G2 C3" },
+  garden: { bpm: 126, wave: "square", notes: SUNNY, roots: "C3 A2 C3 G2 F2 C3 G2 C3" },
+  meadow: { bpm: 138, wave: "square", notes: BOUNCY, roots: "G2 A2 G2 D3 C3 E3 C3 G2" },
+  timber: { bpm: 118, wave: "square", notes: WOODS, roots: "A2 D3 C3 E3 A2 D3 E3 A2" },
+  caves: { bpm: 92, wave: "sine", notes: DRIP, roots: "E3 E3 D3 E3 C3 D3 E3 E3" },
+  ridge: { bpm: 146, wave: "square", notes: WOODS, roots: "A2 F2 C3 G2 A2 F2 G2 A2" },
+  party: { bpm: 144, wave: "square", notes: BOUNCY, roots: "G2 D3 G2 D3 C3 E3 C3 G2" },
+};
+const pitch = (n: string) => 440 * 2 ** (({ C: -9, D: -7, E: -5, F: -4, G: -2, A: 0, B: 2 }[n[0]]! + (Number(n[1]) - 4) * 12) / 12);
+
+export class Sound {
+  private ctx: AudioContext | null = null;
+  private master!: GainNode;
+  private music!: GainNode;
+  private muffle!: BiquadFilterNode;
+  private noise!: AudioBuffer;
+  private timer = 0;
+  private tune: { bpm: number; wave: OscillatorType; notes: string[]; roots: string[] } | null = null;
+  private beat = 0;
+  private next = 0;
+  private last = new Map<string, number>();
+  private streak = 0;
+  private streakAt = 0;
+  constructor(private on: boolean) {}
+
+  /** Browsers stay silent until a press, so call this from any press. */
+  wake() {
+    if (!this.ctx) {
+      const c = (this.ctx = new AudioContext());
+      this.master = c.createGain();
+      this.master.gain.value = this.on ? 0.8 : 0;
+      this.master.connect(c.destination);
+      this.muffle = c.createBiquadFilter();
+      this.muffle.type = "lowpass";
+      this.muffle.frequency.value = 9000;
+      this.music = c.createGain();
+      this.music.gain.value = 0.45;
+      this.music.connect(this.muffle).connect(this.master);
+      this.noise = c.createBuffer(1, c.sampleRate / 2, c.sampleRate);
+      const d = this.noise.getChannelData(0);
+      for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+      this.next = c.currentTime + 0.1;
+      this.timer = window.setInterval(() => this.play(), 50);
+    }
+    if (this.ctx.state === "suspended" && !document.hidden) void this.ctx.resume();
+  }
+  rest() {
+    void this.ctx?.suspend();
+  }
+  close() {
+    clearInterval(this.timer);
+    void this.ctx?.close();
+    this.ctx = null;
+  }
+  setOn(on: boolean) {
+    this.on = on;
+    if (this.ctx) this.master.gain.setTargetAtTime(on ? 0.8 : 0, this.ctx.currentTime, 0.02);
+  }
+  setTune(theme: Theme) {
+    const { bpm, wave, notes, roots } = TUNES[theme];
+    this.tune = { bpm, wave, notes: notes.replace(/\|/g, " ").trim().split(/\s+/), roots: roots.split(" ") };
+    this.beat = 0;
+  }
+  /** Music goes soft and muffled under the ground. */
+  setUnderground(under: boolean) {
+    if (this.ctx) this.muffle.frequency.setTargetAtTime(under ? 700 : 9000, this.ctx.currentTime, under ? 0.15 : 0.05);
+  }
+
+  private note(type: OscillatorType, from: number, to: number, at: number, len: number, vol: number, out: AudioNode = this.master) {
+    const c = this.ctx!;
+    const o = c.createOscillator();
+    const g = c.createGain();
+    o.type = type;
+    o.frequency.setValueAtTime(from, at);
+    o.frequency.exponentialRampToValueAtTime(to, at + len);
+    g.gain.setValueAtTime(vol, at);
+    g.gain.exponentialRampToValueAtTime(0.001, at + len);
+    o.connect(g).connect(out);
+    o.start(at);
+    o.stop(at + len);
+  }
+  private hiss(at: number, len: number, vol: number, freq: number, out: AudioNode = this.master) {
+    const c = this.ctx!;
+    const s = c.createBufferSource();
+    const f = c.createBiquadFilter();
+    const g = c.createGain();
+    s.buffer = this.noise;
+    f.type = "bandpass";
+    f.frequency.value = freq;
+    g.gain.setValueAtTime(vol, at);
+    g.gain.exponentialRampToValueAtTime(0.001, at + len);
+    s.connect(f).connect(g).connect(out);
+    s.start(at, 0, len);
+  }
+
+  private play() {
+    const c = this.ctx!;
+    const { tune } = this;
+    if (c.state !== "running" || !tune) return;
+    const eighth = 30 / tune.bpm;
+    // After a pause in the page, carry on from now rather than rushing to catch up.
+    if (this.next < c.currentTime) this.next = c.currentTime + 0.05;
+    while (this.next < c.currentTime + 0.2) {
+      const i = this.beat % tune.notes.length;
+      const at = this.next + (i % 2 ? eighth * 0.16 : 0);
+      const n = tune.notes[i];
+      if (n !== ".") {
+        const loud = tune.wave === "square" ? 0.07 : 0.2;
+        this.note(tune.wave, pitch(n), pitch(n), at, eighth * (tune.wave === "sine" ? 4 : 1.6), loud, this.music);
+      }
+      const root = pitch(tune.roots[Math.floor(i / 8)]);
+      if (i % 4 === 0) this.note("triangle", root, root, at, eighth * 2, 0.26, this.music);
+      if (i % 4 === 2) this.note("triangle", root * 1.5, root * 1.5, at, eighth * 1.4, 0.18, this.music);
+      if (i % 2 && tune.wave === "square") this.hiss(at, 0.04, 0.06, 7000, this.music);
+      this.beat++;
+      this.next += eighth;
+    }
+  }
+
+  hear(type: Noise | "clear") {
+    const c = this.ctx;
+    if (!c || c.state !== "running" || !this.on) return;
+    const at = c.currentTime;
+    // The same sound many times at once is just loud.
+    if (at - (this.last.get(type) ?? -1) < 0.055) return;
+    this.last.set(type, at);
+    const run = (notes: number[], gap: number, len: number, vol: number, wave: OscillatorType = "square") =>
+      notes.forEach((n, i) => this.note(wave, n, n, at + i * gap, len, vol));
+    switch (type) {
+      case "clear":
+        this.hiss(at, 0.07, 0.5, 420 + Math.random() * 500);
+        this.note("triangle", 130 + Math.random() * 60, 70, at, 0.06, 0.25);
+        break;
+      case "jump": this.note("square", 240, 560, at, 0.13, 0.1); break;
+      case "land": this.note("triangle", 150, 60, at, 0.09, 0.35); break;
+      case "pop": this.note("sine", 260, 1050, at, 0.13, 0.35); break;
+      case "crumb": {
+        // Crumbs picked up quickly climb the scale.
+        this.streak = at - this.streakAt < 0.9 ? Math.min(9, this.streak + 1) : 0;
+        this.streakAt = at;
+        const n = 660 * 2 ** ([0, 2, 4, 7, 9, 12, 14, 16, 19, 21][this.streak] / 12);
+        this.note("square", n, n, at, 0.07, 0.08);
+        this.note("square", n * 1.5, n * 1.5, at + 0.06, 0.12, 0.07);
+        break;
+      }
+      case "gem": run([784, 988, 1175, 1568, 1976], 0.07, 0.25, 0.09); break;
+      case "leaf": this.note("sine", 420, 840, at, 0.12, 0.25); break;
+      case "nope": run([196, 165], 0.09, 0.12, 0.08); break;
+      case "tool": case "key": case "hat": run([523, 784, 1047], 0.08, 0.2, 0.1); break;
+      case "swing": this.hiss(at, 0.12, 0.25, 1800); break;
+      case "thump": this.note("triangle", 120, 45, at, 0.16, 0.6); this.hiss(at, 0.08, 0.35, 300); break;
+      case "timber": this.note("sawtooth", 160, 50, at, 0.6, 0.15); this.hiss(at + 0.55, 0.3, 0.8, 260); break;
+      case "hook": this.note("square", 900, 1300, at, 0.06, 0.08); break;
+      case "dash": this.hiss(at, 0.25, 0.6, 1300); this.note("sawtooth", 200, 700, at, 0.2, 0.08); break;
+      case "bounce": this.note("sine", 180, 720, at, 0.24, 0.4); break;
+      case "splash": this.hiss(at, 0.35, 0.6, 900); break;
+      case "saved": run([659, 784], 0.08, 0.14, 0.08, "sine"); break;
+      case "door": run([330, 415, 494], 0.07, 0.16, 0.1); this.hiss(at, 0.25, 0.3, 200); break;
+      case "click": this.note("square", 700, 500, at, 0.06, 0.1); break;
+      case "lever": run([392, 523, 659], 0.06, 0.14, 0.1); break;
+      case "load": this.note("sine", 200, 420, at, 0.5, 0.25); break;
+      case "fire": this.hiss(at, 0.3, 0.9, 400); this.note("triangle", 260, 50, at, 0.3, 0.6); break;
+      case "zoom": this.note("sawtooth", 300, 1400, at, 0.35, 0.09); break;
+      case "cart": run([440, 440, 660], 0.09, 0.1, 0.09); break;
+      case "wake": run([988, 1319], 0.08, 0.3, 0.12, "sine"); break;
+      case "enter": this.note("sine", 700, 180, at, 0.4, 0.3); break;
+      case "baby": run([523, 659, 784, 1047, 784, 1047, 1319, 1568], 0.11, 0.35, 0.1); break;
+    }
+  }
+}
+
+/** The English voices this device has, nicest match for Australia first. */
+export function voices(): SpeechSynthesisVoice[] {
+  if (typeof speechSynthesis === "undefined") return [];
+  const rank = (v: SpeechSynthesisVoice) => (/en[-_]AU/i.test(v.lang) ? 0 : /en[-_]GB/i.test(v.lang) ? 1 : 2);
+  return speechSynthesis.getVoices().filter((v) => /^en([-_]|$)/i.test(v.lang)).sort((a, b) => rank(a) - rank(b));
+}
+export function readAloud(text: string, voice: string) {
+  if (typeof speechSynthesis === "undefined") return;
+  speechSynthesis.cancel();
+  const u = new SpeechSynthesisUtterance(text);
+  const all = voices();
+  const pick = all.find((v) => v.voiceURI === voice) ?? all[0];
+  if (pick) {
+    u.voice = pick;
+    u.lang = pick.lang;
+  }
+  u.pitch = 1.2;
+  speechSynthesis.speak(u);
+}

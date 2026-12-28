@@ -1,0 +1,49 @@
+# Worm Digger
+
+A pixel-art puzzle platformer for 1 to 4 players, for children aged 6 and up. A storm has scattered the baby worms. Reach the baby in each room to save it: there are 6 levels of 3 rooms, and everyone you save comes home to the burrow.
+
+Play it at `/worm-digger`. To run the site, see the [main README](../../../README.md).
+
+## Controls
+
+| | One keyboard, left | One keyboard, right | Controller | Touch |
+| --- | --- | --- | --- | --- |
+| Move, dig and climb | W A S D | Arrow keys | Stick or D-pad | Round pad |
+| Jump, or hold to fly | Space | Right Shift | A | Jump |
+| Use a tool | E | Enter | X | Use |
+| Grow a leaf | Q | / | Y | Leaf |
+| Pause | Esc | Esc | Menu | Pause button |
+
+- **Joining:** press any key, or A on a controller, at any time. One person has the whole keyboard until somebody presses 2 to share it.
+- **Leaving:** use the pause menu.
+- **Tunnels:** stop in front of one, or press up, to go in. Finishing a level opens the next.
+
+## Good to know
+
+- Nobody can lose. A ladybird carries worms out of the water, and ringing a bell brings a lost boulder back.
+- Every room can be finished alone.
+- If nothing changes for about 18 seconds, a firefly shows what to try next.
+- Each room hides one gem. Every 3 gems win a hat, which hangs in the burrow.
+- Reading the goals aloud is off until it is turned on in the pause menu, where the voice can be chosen.
+- Progress is kept in the browser, under `worm-digger` in local storage.
+
+## Adding or changing a room
+
+Rooms are text maps in `rules/levels.ts`, 40 letters wide and 22 tall. The letters are explained in `rules/room.ts`. Add the way through to `WAYS` in `tests/levels.test.ts`, and a robot checks that the room can be finished.
+
+The constants at the top of `rules/world.ts` set speeds, jump strength and gravity.
+
+## Where things are
+
+Paths are inside `src/games/worm-digger/`.
+
+| Path | What it does |
+| --- | --- |
+| `rules/` | Rooms, and everything that moves in them, with no drawing or sound |
+| `session.ts` | Who is playing, moving between the burrow and rooms, saving and hints |
+| `view/` | Pixel art: scenery, ground, worms, puzzle pieces and effects |
+| `sound.ts` | Music, sounds and reading aloud |
+| `controls.ts` | Keyboard, controllers and touch |
+| `save.ts` | What is remembered between visits |
+| `Game.tsx` | The page: picture, goals, hints, counters and menus |
+| `tests/` | The rules, and a robot that finishes every room |
