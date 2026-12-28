@@ -11,8 +11,8 @@ import { CRUMB, GEM, TOOLS, WORMS, pictureOf } from "./view/sprites";
 import { VIEW_H, VIEW_W } from "./view/view";
 
 type Move = "sideways" | "down" | "up" | "jump" | "use" | "build";
-const TIPS: Record<Tip, [Move, string]> = {
-  move: ["sideways", "Move"], jump: ["jump", "Jump"], dig: ["down", "Dig"], climb: ["up", "Climb"], leaf: ["build", "Grow a leaf"],
+const TIPS: Record<Tip | "enter", [Move, string]> = {
+  enter: ["use", "Go in"], move: ["sideways", "Move"], jump: ["jump", "Jump"], dig: ["down", "Dig"], climb: ["up", "Climb"], leaf: ["build", "Grow a leaf"],
   chop: ["use", "Chop"], swing: ["use", "Throw rope"], fly: ["jump", "Hold to fly"], dash: ["use", "Dash"],
 };
 const LEFT: Record<Move, string[]> = { sideways: ["A", "D"], down: ["S"], up: ["W"], jump: ["Space"], use: ["E"], build: ["Q"] };

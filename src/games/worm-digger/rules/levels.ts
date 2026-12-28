@@ -495,7 +495,7 @@ export const LEVELS: Level[] = [
 
 /** The worms' home. Each p is the way to a level, in order; each h is a hat. */
 export const BURROW: RoomPlan = {
-  goal: "Stop at a tunnel to look for the baby worms!",
+  goal: "Pick a tunnel to look for the baby worms!",
   steps: "",
   map: [
     BASE,

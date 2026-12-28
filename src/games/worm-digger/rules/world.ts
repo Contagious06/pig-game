@@ -55,8 +55,8 @@ export interface Worm extends Spot {
   boost: number;
   boostDir: number;
   coil: boolean;
-  /** How long it has stood still at a tunnel. */
-  peek: number;
+  /** The open tunnel it is in front of, or -1. */
+  tunnel: number;
   /** Thrown upwards by something, so letting go of jump does not cut it short. */
   flung: boolean;
   rope: { x: number; y: number; long: number; angle: number; spin: number } | null;
@@ -215,7 +215,7 @@ export class World {
       x, y, slot, hat, mode: "free", time: 0, vx: 0, vy: 0, facing: 1, grounded: false, grip: false, digging: 0, digX: 0, digY: 0,
       body: Array.from({ length: 5 }, (_, i) => ({ x: x - (i + 1) * LINK, y: y + 2 })),
       leaves: [], tool: null, lamp: false, fuel: FUEL, flying: false, dash: 0, dashX: 0, dashY: 0, swing: 0, zoom: 0, boost: 0, boostDir: 1,
-      coil: false, flung: false, rope: null, lastRing: null, cannon: null, safe: { x: start.x, y }, from: { x, y }, misses: 0, peek: 0,
+      coil: false, flung: false, rope: null, lastRing: null, cannon: null, safe: { x: start.x, y }, from: { x, y }, misses: 0, tunnel: -1,
       climbed: 0, coyote: 0, early: 0, popping: 0, popDir: 1, noGrip: 0, rest: 0, axis: "x", before: NOTHING,
     };
     this.worms.push(worm);
@@ -500,7 +500,7 @@ export class World {
       if (!w.vx || (vy && !w.vy)) this.setMode(w, "free");
     }
     this.trail(w);
-    this.touch(w);
+    this.touch(w, h);
     w.before = { ...h };
   }
 
@@ -525,7 +525,7 @@ export class World {
     }
     if (pressed.build) this.build(w, firm);
     if (w.grounded) w.lastRing = null;
-    if (pressed.use || (h.use && w.tool === "rope" && !w.grounded && this.ringFor(w))) this.use(w, h);
+    if ((pressed.use && w.tunnel < 0) || (h.use && w.tool === "rope" && !w.grounded && this.ringFor(w))) this.use(w, h);
     if (w.mode !== "free") return;
 
     if (w.dash > 0) {
@@ -860,7 +860,7 @@ export class World {
   }
 
   /** Everything that happens just by being somewhere. */
-  private touch(w: Worm) {
+  private touch(w: Worm, h: Hold) {
     for (const [list, type] of [[this.crumbs, "crumb"], [this.gems, "gem"]] as const) {
       for (const c of list) {
         if (c.taken || Math.hypot(c.x - w.x, c.y - w.y) > 13) continue;
@@ -927,11 +927,10 @@ export class World {
       this.say("load", c);
       return;
     }
-    // Stopping at a tunnel goes in; running past does not, so the others can be reached.
-    const tunnel = (this.room.at.p ?? []).findIndex((p, i) => i < this.openTunnels && near(w, p, 12, 12));
-    w.peek = tunnel >= 0 && w.grounded && Math.abs(w.vx) < 10 ? w.peek + STEP : 0;
-    if (this.entered < 0 && (w.peek > 0.3 || (tunnel >= 0 && w.before.y < 0))) {
-      this.entered = tunnel;
+    // Only the use button goes in, so worms can walk past a tunnel or stop to look.
+    w.tunnel = (this.room.at.p ?? []).findIndex((p, i) => i < this.openTunnels && near(w, p, 16, 14));
+    if (this.entered < 0 && w.tunnel >= 0 && h.use && !w.before.use) {
+      this.entered = w.tunnel;
       this.say("enter", w);
     }
     for (const t of this.hats) {

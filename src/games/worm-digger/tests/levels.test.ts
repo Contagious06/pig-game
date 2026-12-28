@@ -78,10 +78,17 @@ it("has a burrow with a tunnel for each level", () => {
   };
   const [first, second] = world.room.at.p;
   while (worm.x < second.x) run(1, STEP);
-  run(0, 1);
-  // Running past the first is fine, and the second is still shut.
+  const use = () => {
+    world.step([{ ...NOTHING, use: true }]);
+    run(0, 0.1);
+  };
+  use();
+  // The second is still shut.
   expect(world.entered).toBe(-1);
   while (worm.x > first.x) run(-1, STEP);
   run(0, 1);
+  // Standing at an open one does nothing until the use button is pressed.
+  expect(world.entered).toBe(-1);
+  use();
   expect(world.entered).toBe(0);
 });

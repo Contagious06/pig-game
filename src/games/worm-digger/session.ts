@@ -28,7 +28,7 @@ export interface Hud {
   crumbs: number;
   done: number;
   players: (Player & { leaves: number; tool: Tool | null; lamp: boolean; fuel: number })[];
-  tip: { what: Tip; device: Device } | null;
+  tip: { what: Tip | "enter"; device: Device } | null;
 }
 const NEEDS: Partial<Record<Tip, Tool>> = { chop: "axe", swing: "rope", fly: "rocket", dash: "rocket" };
 const HINT_AFTER = 18;
@@ -216,6 +216,7 @@ export class Session {
     const first = this.players[0];
     const worm = first && world.worms.find((w) => w.slot === first.slot);
     const what = (world.room.tips ?? []).find((t) => !this.did.has(t) && (!NEEDS[t] || worm?.tool === NEEDS[t]));
+    const visitor = this.visitor();
     return {
       place,
       goal: world.room.goal,
@@ -230,12 +231,17 @@ export class Session {
         const w = world.worms.find((o) => o.slot === p.slot)!;
         return { ...p, leaves: MAX_LEAVES - w.leaves.length, tool: w.tool, lamp: w.lamp, fuel: Math.ceil((w.fuel / FUEL) * 5) };
       }),
-      tip: what && worm && !world.won ? { what, device: first.device } : null,
+      tip: visitor ? { what: "enter", device: visitor.device } : what && worm && !world.won ? { what, device: first.device } : null,
     };
+  }
+  /** The first player standing at an open tunnel. */
+  private visitor() {
+    if (this.closing) return undefined;
+    return this.players.find((p) => this.world.worms.some((w) => w.slot === p.slot && w.tunnel >= 0));
   }
   /** Where the hint bubble goes, as parts of the picture. */
   bubble() {
-    const w = this.world.worms.find((o) => o.slot === this.players[0]?.slot);
+    const w = this.world.worms.find((o) => o.slot === (this.visitor() ?? this.players[0])?.slot);
     if (!w) return null;
     const x = Math.max(80, Math.min(VIEW_W - 80, w.x));
     return { left: x / VIEW_W, top: (w.y + TOP - 20) / VIEW_H, tip: (w.x - x) / VIEW_H };

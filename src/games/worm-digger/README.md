@@ -16,7 +16,7 @@ Play it at `/worm-digger`. To run the site, see the [main README](../../../READM
 
 - **Joining:** press any key, or A on a controller, at any time. One person has the whole keyboard until somebody presses 2 to share it.
 - **Leaving:** use the pause menu.
-- **Tunnels:** stop in front of one, or press up, to go in. Finishing a level opens the next.
+- **Tunnels:** stand in front of one and press the use button to go in. Finishing a level opens the next.
 
 ## Good to know
 
