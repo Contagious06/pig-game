@@ -6,6 +6,10 @@ export interface Settings {
   music: number;
   sound: number;
   voice: number;
+  /** Whether words are read aloud. */
+  speak: boolean;
+  /** The chosen speaking voice, or "" to pick one automatically. */
+  speaker: string;
   easy: boolean;
   autoRun: boolean;
   calm: boolean;
@@ -31,7 +35,7 @@ const FRESH: Save = {
   looks: DEFAULT_LOOKS,
   levels: {},
   custom: [],
-  settings: { music: 0.7, sound: 0.9, voice: 0.8, easy: false, autoRun: false, calm: false, rumble: true },
+  settings: { music: 0.7, sound: 0.9, voice: 0.8, speak: false, speaker: "", easy: false, autoRun: false, calm: false, rumble: true },
 };
 
 let state: Save | null = null;
@@ -64,6 +68,7 @@ function load(): Save {
     custom: Array.isArray(raw.custom) ? raw.custom.map(parseLevel).filter((l): l is Level => !!l) : [],
     settings: {
       music: num(s.music, f.music), sound: num(s.sound, f.sound), voice: num(s.voice, f.voice),
+      speak: s.speak === true, speaker: typeof s.speaker === "string" ? s.speaker : f.speaker,
       easy: !!s.easy, autoRun: !!s.autoRun, calm: !!s.calm, rumble: s.rumble !== false,
     },
   };

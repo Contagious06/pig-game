@@ -4,6 +4,18 @@ export interface Volumes {
   music: number;
   sound: number;
   voice: number;
+  speak: boolean;
+  speaker: string;
+}
+
+/** The English voices this device has, best match first. */
+export function englishVoices(all: SpeechSynthesisVoice[]) {
+  // Some Android phones write en_AU instead of en-AU.
+  const rank = (v: SpeechSynthesisVoice) => {
+    const lang = v.lang.replace("_", "-");
+    return lang === "en-AU" ? 0 : lang === "en-GB" ? 1 : 2;
+  };
+  return all.filter((v) => /^en([-_]|$)/i.test(v.lang)).sort((a, b) => rank(a) - rank(b));
 }
 
 type Voice = "pluck" | "bell" | "marimba" | "steel" | "musicbox" | "whistle" | "synth" | "pad";
@@ -114,7 +126,7 @@ class Sound {
   private lastSaid = 0;
   /** 0 to 1: how many instruments have joined in. */
   layers = 0.3;
-  volumes: Volumes = { music: 0.7, sound: 0.9, voice: 0.8 };
+  volumes: Volumes = { music: 0.7, sound: 0.9, voice: 0.8, speak: false, speaker: "" };
 
   /** Browsers only allow sound after a press; call this from any press. */
   unlock() {
@@ -156,6 +168,7 @@ class Sound {
   }
 
   setVolumes(v: Volumes) {
+    if (this.volumes.speak && !v.speak && typeof speechSynthesis !== "undefined") speechSynthesis.cancel();
     this.volumes = v;
     if (!this.ctx) return;
     this.musicBus.gain.setTargetAtTime(v.music * 0.5, this.ctx.currentTime, 0.05);
@@ -440,7 +453,7 @@ class Sound {
   }
 
   say(text: string, force = false) {
-    if (this.volumes.voice <= 0 || typeof speechSynthesis === "undefined") return;
+    if (!this.volumes.speak || this.volumes.voice <= 0 || typeof speechSynthesis === "undefined") return;
     const now = performance.now();
     if (!force && now - this.lastSaid < 3500) return;
     this.lastSaid = now;
@@ -450,9 +463,12 @@ class Sound {
     u.pitch = 1.35;
     u.rate = 0.98;
     u.volume = this.volumes.voice;
-    const voices = speechSynthesis.getVoices();
-    const best = voices.find((v) => v.lang === "en-AU") ?? voices.find((v) => v.lang === "en-GB") ?? voices.find((v) => v.lang.startsWith("en"));
-    if (best) u.voice = best;
+    const voices = englishVoices(speechSynthesis.getVoices());
+    const best = voices.find((v) => v.voiceURI === this.volumes.speaker) ?? voices[0];
+    if (best) {
+      u.voice = best;
+      u.lang = best.lang;
+    }
     speechSynthesis.speak(u);
   }
 }

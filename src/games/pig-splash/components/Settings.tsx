@@ -1,9 +1,10 @@
 "use client";
-import { sound } from "../game/audio";
+import { useEffect, useState } from "react";
+import { englishVoices, sound } from "../game/audio";
 import { updateSave, useSave, type Settings } from "../game/save";
 import { Backdrop, Btn, useMenuNav } from "./ui";
 
-const SLIDERS: [keyof Settings & ("music" | "sound" | "voice"), string][] = [["music", "Music"], ["sound", "Sounds"], ["voice", "Voice"]];
+const SLIDERS: [keyof Settings & ("music" | "sound" | "voice"), string][] = [["music", "Music"], ["sound", "Sounds"], ["voice", "Voice volume"]];
 const SWITCHES: [keyof Settings & ("easy" | "autoRun" | "calm" | "rumble"), string, string][] = [
   ["easy", "Easy mode", "Clouds fill the gaps and jumps go higher"],
   ["autoRun", "Auto-run", "The pig runs by itself, so you only jump"],
@@ -18,27 +19,63 @@ const CONTROLS: [string, string, string, string, string][] = [
   ["Pause", "Esc or P", "Esc or P", "Menu button", "Pause button"],
 ];
 
+/** Browsers often load their voices late, so keep listening. */
+function useVoices() {
+  const [voices, setVoices] = useState<SpeechSynthesisVoice[]>([]);
+  useEffect(() => {
+    if (typeof speechSynthesis === "undefined") return;
+    const read = () => setVoices(englishVoices(speechSynthesis.getVoices()));
+    read();
+    speechSynthesis.addEventListener?.("voiceschanged", read);
+    return () => speechSynthesis.removeEventListener?.("voiceschanged", read);
+  }, []);
+  return voices;
+}
+
 export function SettingsPanel() {
+  const voices = useVoices();
   const { settings } = useSave();
   const set = (change: Partial<Settings>) => updateSave((s) => ({ settings: { ...s.settings, ...change } }));
+  const setVoice = (change: Partial<Settings>) => {
+    set(change);
+    sound.unlock();
+    sound.setVolumes({ ...settings, ...change });
+    sound.say("Hello!", true);
+  };
   return (
     <>
       <div className="sliders">
-        {SLIDERS.map(([k, name]) => (
+        {SLIDERS.filter(([k]) => k !== "voice" || settings.speak).map(([k, name]) => (
           <label key={k} className="slider">
             <span>{name}</span>
             <input type="range" min={0} max={1} step={0.1} value={settings[k]} onChange={(e) => {
               const v = Number(e.target.value);
+              if (k === "voice") return setVoice({ voice: v });
               set({ [k]: v });
               sound.unlock();
               sound.setVolumes({ ...settings, [k]: v });
               if (k === "sound") sound.pop();
-              if (k === "voice") sound.say("Hello!", true);
             }} />
           </label>
         ))}
+        {settings.speak && (
+          <label className="slider">
+            <span>Voice</span>
+            <select data-row value={voices.some((v) => v.voiceURI === settings.speaker) ? settings.speaker : ""} onChange={(e) => setVoice({ speaker: e.target.value })}>
+              <option value="">Automatic</option>
+              {voices.map((v) => <option key={v.voiceURI} value={v.voiceURI}>{v.name}</option>)}
+            </select>
+          </label>
+        )}
       </div>
       <div className="switches">
+        <button type="button" role="switch" aria-checked={settings.speak} className="switch" onClick={() => {
+          sound.click();
+          // Turning it on should always be heard, even if the volume was left at zero.
+          setVoice(settings.speak ? { speak: false } : { speak: true, voice: settings.voice || 0.8 });
+        }}>
+          <i aria-hidden /><span><b>Voice-over</b><small>Names and cheers are read aloud</small></span>
+        </button>
         {SWITCHES.map(([k, name, about]) => (
           <button key={k} type="button" role="switch" aria-checked={settings[k]} className="switch" onClick={() => { set({ [k]: !settings[k] }); sound.unlock(); sound.click(); }}>
             <i aria-hidden /><span><b>{name}</b><small>{about}</small></span>

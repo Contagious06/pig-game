@@ -26,6 +26,13 @@ function move(dx: number, dy: number) {
     now.dispatchEvent(new Event("input", { bubbles: true }));
     return;
   }
+  if (dx && now instanceof HTMLSelectElement && "row" in now.dataset) {
+    const to = now.selectedIndex + dx;
+    if (to < 0 || to >= now.options.length) return;
+    now.selectedIndex = to;
+    now.dispatchEvent(new Event("change", { bubbles: true }));
+    return;
+  }
   const a = now.getBoundingClientRect();
   const ax = a.left + a.width / 2;
   const ay = a.top + a.height / 2;
@@ -96,7 +103,7 @@ export function useMenuNav(active: boolean) {
       const d = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key];
       const el = document.activeElement;
       const typing = el instanceof HTMLInputElement && el.type === "text";
-      if (d && !(typing && d[0]) && !(el instanceof HTMLInputElement && el.type === "range" && d[0]) && !(el instanceof HTMLSelectElement)) {
+      if (d && !(typing && d[0]) && !(el instanceof HTMLInputElement && el.type === "range" && d[0]) && !(el instanceof HTMLSelectElement && !("row" in el.dataset))) {
         e.preventDefault();
         move(d[0], d[1]);
       }

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { THEMES, TILE, blankLevel, cell, checkLevel, floorRow, parseLevel, setCell } from "../src/game/level";
-import { LEVELS, surpriseLevel } from "../src/game/levels";
-import { NO_INPUT, World } from "../src/game/world";
+import { THEMES, TILE, blankLevel, cell, checkLevel, floorRow, parseLevel, setCell } from "../game/level";
+import { LEVELS, surpriseLevel } from "../game/levels";
+import { NO_INPUT, World } from "../game/world";
 
 import { bot } from "./bot";
 

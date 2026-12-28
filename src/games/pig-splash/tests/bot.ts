@@ -1,5 +1,5 @@
-import { TILE, cell } from "../src/game/level";
-import type { PlayerInput, World } from "../src/game/world";
+import { TILE, cell } from "../game/level";
+import type { PlayerInput, World } from "../game/world";
 
 /** A simple player: always goes right, and jumps when something is in the way. */
 export function bot(w: World, id: number): PlayerInput {

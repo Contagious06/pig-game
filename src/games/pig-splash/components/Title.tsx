@@ -46,6 +46,7 @@ export default function Title({ go }: { go: (s: Screen) => void }) {
           <Btn tone="blue" onClick={() => go("designer")} say="Make a level">Make a level</Btn>
           <Btn tone="yellow" onClick={() => go("wardrobe")} say="Dress up">Dress up</Btn>
           <Btn tone="white" onClick={() => go("settings")}>Settings</Btn>
+          <Btn tone="white" onClick={() => window.location.assign("/")}>All games</Btn>
         </div>
       </nav>
     </main>
