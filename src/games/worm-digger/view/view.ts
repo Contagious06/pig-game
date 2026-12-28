@@ -1,9 +1,10 @@
 import { AIR, CELL, COLS, CRYSTAL, DIRT, ROOM_H, ROOM_W, ROOT, ROWS, WATER, type Power, type Spot, type Theme } from "../rules/room";
-import { LEAF_HALF, type Happening, type World } from "../rules/world";
+import { GEMS_PER_HAT } from "../rules/hats";
+import { BELL_UP, LEAF_HALF, type Happening, type World } from "../rules/world";
 import { Ground } from "./ground";
 import { disc, sheet, speck, stamp, type Ctx } from "./pixels";
 import { drawLights, drawPlant, drawSky, paintScene } from "./scenery";
-import { BELL, BERRY, CRUMB, DIGITS, GEM, GEMS_PER_HAT, HATS, KEY, POWERS, PRIZE_HATS, SHAPES, TOOLS, type Sprite } from "./sprites";
+import { BELL, BELLS, BERRY, CRUMB, DIGITS, GEM, HATS, KEY, POWERS, PRIZE_HATS, SHAPES, SPROUT, TOOLS, type Sprite } from "./sprites";
 import { drawBaby, drawWorm } from "./worm";
 
 export const VIEW_W = ROOM_W;
@@ -22,6 +23,8 @@ interface Bit extends Spot {
 }
 /** What the burrow shows about how far everyone has got. */
 export interface Home {
+  /** How many babies there are altogether. */
+  babies: number;
   open: number;
   saved: number;
   gems: number;
@@ -65,11 +68,14 @@ export class View {
         break;
       }
     }
+    // Only water with air above it has a surface.
+    const wet = (cx: number, cy: number) => (cx < 0 || cx >= COLS || at(cx, cy) !== WATER ? 0 : at(cx, cy - 1) === AIR ? 2 : 1);
     for (let cy = 0; cy < ROWS; cy++) for (let cx = 0; cx < COLS; cx++) {
-      if (at(cx, cy) !== WATER || (cx > 0 && at(cx - 1, cy) === WATER)) continue;
+      const kind = wet(cx, cy);
+      if (!kind || wet(cx - 1, cy) === kind) continue;
       let n = 1;
-      while (cx + n < COLS && at(cx + n, cy) === WATER) n++;
-      this.water.push({ x: cx * CELL, y: cy * CELL, w: n * CELL, top: at(cx, cy - 1) !== WATER });
+      while (wet(cx + n, cy) === kind) n++;
+      this.water.push({ x: cx * CELL, y: cy * CELL, w: n * CELL, top: kind === 2 });
     }
   }
 
@@ -83,7 +89,7 @@ export class View {
   }
 
   happened(h: Happening) {
-    const dirt = ["#b06a3b", "#82482b", "#cc8650"];
+    const dirt = this.theme === "frost" ? ["#7d8fc4", "#ffffff", "#a9bbe6"] : this.theme === "moon" ? ["#9c98b8", "#656184", "#c7c3de"] : ["#b06a3b", "#82482b", "#cc8650"];
     const { x, y } = h;
     switch (h.type) {
       case "clear": {
@@ -110,6 +116,11 @@ export class View {
       case "thump": this.burst(x, y + 6, 8, ["#cbb08c", "#8b8fae"], 45, 14, 220, 0.4); break;
       case "tool": case "key": case "hat": case "lever": case "wake": this.burst(x, y, 16, ["#ffffff", "#ffd34d", "#fff3b0"], 75, 10, 40, 0.5); break;
       case "door": for (let i = 0; i < 3; i++) this.burst(x, y + i * 8, 8, ["#fff3b0", "#cbb08c"], 55, 10, 120, 0.5); break;
+      case "slide": this.burst(x, y + 7, 5, ["#ffffff", "#c9f1ff"], 45, 10, 60, 0.4); break;
+      case "skip": this.burst(x, y + 5, 10, ["#bfeaff", "#ffffff"], 60, 50, 420, 0.5); break;
+      case "bump": this.burst(x, y, 10, ["#ffe27a", "#ffffff"], 90, 10, 60, 0.4); break;
+      case "warp": this.burst(x, y, 20, ["#d9a6ff", "#8a5bff", "#ffffff"], 80, 10, 0, 0.6); break;
+      case "tune": for (const b of this.world.bells) this.burst(b.x, b.y, 18, [BELLS[b.note], "#ffffff"], 90, 20, 60, 1); break;
       case "baby": for (let i = 0; i < 5; i++) this.burst(x, y, 22, ["#ffd34d", "#ff8fb3", "#8fe35a", "#7fd6ff"], 60 + i * 30, 60, 100, 1.6); break;
     }
   }
@@ -122,6 +133,11 @@ export class View {
     c.setTransform(1, 0, 0, 1, 0, 0);
     c.drawImage(this.scene, 0, 0);
     drawSky(c, theme, t);
+    // Nothing but rock above a cave.
+    if (room.cells[0] !== AIR) {
+      c.fillStyle = "#24101f";
+      c.fillRect(0, 0, VIEW_W, TOP);
+    }
     c.translate(0, TOP);
 
     for (const p of this.plants) drawPlant(c, theme, p.kind, p.x, p.cy * CELL + 1, Math.sin(t * 1.6 + p.x * 0.05) * 0.9);
@@ -139,6 +155,14 @@ export class View {
       disc(c, r.x, r.y, 2.6, INK);
       c.fillStyle = "#8b8fae";
       c.fillRect(r.x - 1, r.y - 12, 2, 7);
+    }
+    for (const v of world.vents) this.vent(c, v, dt);
+    world.holes.forEach((pair, i) => pair.forEach((p) => this.magicHole(c, p, i)));
+    this.tune(c);
+    for (const s of room.at.s ?? []) {
+      const ready = world.worms.some((w) => w.seeds < 3);
+      if (ready) disc(c, s.x, s.y - 2, 10 + Math.sin(t * 3), "rgba(200,255,150,.3)");
+      put(c, SPROUT, s.x + Math.round(Math.sin(t * 2 + s.x) * 0.8), s.y + 2.5);
     }
     for (const s of world.stands) {
       c.fillStyle = INK;
@@ -170,6 +194,7 @@ export class View {
     this.collectables(c);
     this.planks(c, dt);
     for (const b of world.boulders) this.boulder(c, b);
+    for (const b of world.beetles) this.beetle(c, b);
     for (const k of world.cannons) this.cannon(c, k);
     if (room.mole) this.mole(c);
     if (world.baby) {
@@ -345,13 +370,7 @@ export class View {
   }
 
   private boulder(c: Ctx, b: World["boulders"][number]) {
-    if (Math.abs(b.x - b.home.x) + Math.abs(b.y - b.home.y) > 40) {
-      // Ring the bell to bring it home.
-      c.fillStyle = "#c79257";
-      c.fillRect(b.home.x - 1, b.home.y - 10, 2, 17);
-      c.fillRect(b.home.x - 1, b.home.y - 10, 9, 2);
-      put(c, BELL, b.home.x + 6, b.home.y - 4 + Math.round(Math.sin(this.t * 5)));
-    }
+    if (this.world.lost(b)) this.callBell(c, b.home);
     disc(c, b.x, b.y - 1, 8.4, INK);
     disc(c, b.x, b.y - 1, 7.4, "#8b8fae");
     disc(c, b.x - 1, b.y - 2, 5.4, "#a3a8c4");
@@ -362,12 +381,162 @@ export class View {
     }
   }
 
+  /** Jump up and ring this to bring something home. */
+  private callBell(c: Ctx, home: Spot) {
+    const top = home.y - BELL_UP - 9;
+    c.fillStyle = "#c79257";
+    c.fillRect(home.x - 9, top, 2, BELL_UP + 16);
+    c.fillRect(home.x - 9, top, 11, 2);
+    put(c, BELL, home.x, home.y - BELL_UP + Math.round(Math.sin(this.t * 5)));
+  }
+
+  private beetle(c: Ctx, b: World["beetles"][number]) {
+    const { t, world } = this;
+    if (world.strayed(b)) this.callBell(c, b.home);
+    const x = Math.round(b.x);
+    const y = Math.round(b.y);
+    const d = b.dir;
+    if (b.fly) {
+      const flap = Math.sin(t * 55) > 0 ? 5 : 2;
+      for (const s of [-1, 1]) disc(c, x + s * 6, y - 5 - flap, 4, "rgba(255,255,255,.75)");
+    }
+    const tucked = b.hide > 0;
+    if (!tucked) {
+      const step = b.vy ? 0 : Math.sin(t * 14) * 1.5;
+      c.fillStyle = INK;
+      for (const [i, dx] of [-5, 0, 5].entries()) c.fillRect(x + dx + Math.round(i % 2 ? step : -step), y + 4, 2, 4);
+      disc(c, x + d * 7, y + 1, 4, INK);
+      disc(c, x + d * 7, y + 1, 3, "#5a4a7a");
+      c.fillStyle = "#ffffff";
+      c.fillRect(x + d * 8 - 1, y - 1, 2, 3);
+      c.fillStyle = INK;
+      c.fillRect(x + d * 8 + (d > 0 ? 0 : -1), y, 1, 2);
+      c.fillRect(x + d * 9, y - 5, 1, 2);
+      c.fillRect(x + d * 10, y - 6, 1, 1);
+    }
+    // A shiny round shell, flat underneath.
+    const squash = tucked ? 1 : 0;
+    for (let j = 0; j < 12 - squash; j++) {
+      const half = Math.round(Math.sqrt(1 - ((11 - j) / 12) ** 2) * 9) + squash;
+      c.fillStyle = INK;
+      c.fillRect(x - half - 1, y - 7 + squash + j, half * 2 + 2, 1);
+      c.fillStyle = j < 4 ? "#ffc65c" : j < 8 ? "#f08a2c" : "#c9601f";
+      if (j) c.fillRect(x - half, y - 7 + squash + j, half * 2, 1);
+    }
+    c.fillStyle = INK;
+    c.fillRect(x - d, y - 6, 1, 10);
+    c.fillStyle = "#fff3c9";
+    c.fillRect(x - d * 4 - 1, y - 4, 2, 2);
+  }
+
+  private vent(c: Ctx, v: World["vents"][number], dt: number) {
+    const on = !v.power || this.world.powered(v.power);
+    c.fillStyle = INK;
+    c.fillRect(v.x - 11, v.y + 4, 22, 4);
+    c.fillStyle = v.power ? POWERS[v.power] : "#b4b8d0";
+    c.fillRect(v.x - 10, v.y + 5, 20, 3);
+    for (let i = -7; i <= 7; i += 5) {
+      c.fillStyle = INK;
+      c.fillRect(v.x + i - 1, v.y + 4, 3, 2);
+    }
+    if (!on) return;
+    c.fillStyle = "rgba(190,240,255,.16)";
+    c.fillRect(v.x - 13, v.y - v.tall, 26, v.tall + 4);
+    for (let i = 0; i < v.tall / 7; i++) {
+      const up = (this.t * 90 + i * 7 + (i % 3) * 2) % v.tall;
+      const x = v.x + Math.sin(this.t * 3 + i * 2.3) * 9;
+      const r = 1.5 + (i % 3);
+      disc(c, x, v.y - up, r, "rgba(225,250,255,.7)");
+      disc(c, x, v.y - up, r - 1, "rgba(150,220,245,.6)");
+    }
+    if (Math.random() < dt * 12) this.burst(v.x, v.y - v.tall, 2, ["#ffffff", "#bfeaff"], 35, 10, 60, 0.4);
+  }
+
+  /** The two ends of a pair share a colour and a shape. */
+  private magicHole(c: Ctx, p: Spot, pair: number) {
+    const [main, light] = [["#8a5bff", "#d9a6ff"], ["#1fae8f", "#9ff5dc"]][pair];
+    const { t } = this;
+    disc(c, p.x, p.y - 1, 12 + Math.sin(t * 3) * 0.8, `${main}40`);
+    disc(c, p.x, p.y - 1, 9, INK);
+    disc(c, p.x, p.y - 1, 8, main);
+    disc(c, p.x, p.y - 1, 5, "#24101f");
+    for (let i = 0; i < 9; i++) {
+      const a = t * (pair ? -4 : 4) + i * 0.7;
+      c.fillStyle = light;
+      c.fillRect(Math.round(p.x + Math.cos(a) * (8 - i * 0.8)), Math.round(p.y - 1 + Math.sin(a) * (8 - i * 0.8)), 2, 2);
+    }
+    for (let i = 0; i <= pair; i++) disc(c, p.x + (pair ? i * 5 - 2 : 0), p.y - 14, 1.5, light);
+  }
+
+  /** Bells hang where a jump reaches them. The sign shows which comes next. */
+  private tune(c: Ctx) {
+    const { world, t } = this;
+    const { song } = world.room;
+    if (!song) return;
+    const dots = (x: number, y: number, note: string) => {
+      c.fillStyle = INK;
+      const n = Number(note) - 6;
+      for (let i = 0; i < n; i++) c.fillRect(Math.round(x - n * 1.5 + 0.5) + i * 3, y, 2, 2);
+    };
+    for (const b of world.bells) {
+      const ringing = b.glow > 0;
+      const x = b.x + (ringing ? Math.round(Math.sin(t * 40) * 2) : 0);
+      const main = BELLS[b.note];
+      if (ringing) disc(c, b.x, b.y, 17, `${main}77`);
+      c.fillStyle = "#c79257";
+      c.fillRect(b.x, b.y - 18, 1, 11);
+      disc(c, b.x, b.y - 18, 2, "#c79257");
+      disc(c, x, b.y - 2, 7, INK);
+      c.fillStyle = INK;
+      c.fillRect(x - 9, b.y + 3, 19, 4);
+      disc(c, x, b.y + 7, 2, INK);
+      disc(c, x, b.y - 2, 6, ringing ? "#ffffff" : main);
+      c.fillStyle = ringing ? "#ffffff" : main;
+      c.fillRect(x - 8, b.y + 3, 17, 3);
+      dots(x, b.y - 1, b.note);
+    }
+    const x = song.sign[0] * 16 + 8;
+    const y = song.sign[1] * 16 + 8;
+    const w = song.notes.length * 13 + 5;
+    c.fillStyle = "#8a5632";
+    c.fillRect(x - 2, y - 8, 4, 16);
+    c.fillStyle = INK;
+    c.fillRect(x - w / 2 - 1, y - 25, w + 2, 19);
+    c.fillStyle = "#e0a45c";
+    c.fillRect(x - w / 2, y - 24, w, 17);
+    [...song.notes].forEach((n, i) => {
+      const nx = Math.round(x - w / 2 + 9 + i * 13);
+      const done = world.sung || i < world.progress;
+      disc(c, nx, y - 16, 6, done ? "#ffffff" : INK);
+      disc(c, nx, y - 16, 5, BELLS[n]);
+      dots(nx, y - 17, n);
+      if (!done) return;
+      stamp(c, ["....g", "...gg", "g.gg.", "ggg..", ".g..."], { g: "#1f8a3d" }, nx - 1, y - 14);
+    });
+  }
+
   private shape(c: Ctx, power: Power, x: number, y: number, on = true) {
     stamp(c, SHAPES[power], { w: on ? "#ffffff" : "#2a1730" }, x - 2, y - 2);
   }
   private switchOn(c: Ctx, s: World["switches"][number]) {
     const colour = POWERS[s.color];
     const pulse = s.on ? 0 : Math.sin(this.t * 4) * 1.5;
+    const time = this.world.room.timed?.[s.color];
+    if (time) {
+      // A clock face that empties.
+      const [x, y] = [s.x, s.y - 27];
+      disc(c, x, y, 9, INK);
+      disc(c, x, y, 8, "#fff6df");
+      const left = s.on ? s.left / time : 1;
+      for (let i = 0; i < 40 * left; i++) {
+        const a = -Math.PI / 2 - (i / 40) * Math.PI * 2;
+        for (let r = 1; r < 7; r++) {
+          c.fillStyle = s.on && left < 0.35 && this.t % 0.3 < 0.15 ? "#ffffff" : colour;
+          c.fillRect(Math.round(x + Math.cos(a) * r), Math.round(y + Math.sin(a) * r), 1, 1);
+        }
+      }
+      disc(c, x, y, 1, INK);
+    }
     if (s.lever) {
       disc(c, s.x, s.y, 12 + pulse, `${colour}33`);
       c.fillStyle = INK;
@@ -537,7 +706,7 @@ export class View {
 
   private pool(c: Ctx) {
     for (const w of this.water) {
-      c.fillStyle = "rgba(52,140,220,.62)";
+      c.fillStyle = this.world.room.at.S ? "rgba(70,170,230,.28)" : "rgba(52,140,220,.62)";
       const drop = w.top ? 3 : 0;
       c.fillRect(w.x, w.y + drop, w.w, CELL - drop);
       if (!w.top) continue;
@@ -571,6 +740,7 @@ export class View {
     for (const s of world.switches) glow(s, 15);
     for (const s of world.stands) glow(s, 20);
     for (const g of world.gems) if (!g.taken) glow(g, 9);
+    for (const s of world.room.at.s ?? []) glow(s, 18);
     if (world.room.mole) glow({ x: world.doors[0].tiles[1].x, y: world.doors[0].tiles[0].y }, 46);
     c.drawImage(n.canvas, 0, 0);
   }
@@ -599,9 +769,10 @@ export class View {
 
   private burrow(c: Ctx, home: Home) {
     const { t, world } = this;
-    drawLights(c, t, 58, 90, 550, (home.saved + 4) / 22);
-    drawLights(c, t + 3, 182, 60, 540, (home.saved + 4) / 22);
-    const colours = ["#6cc344", "#45cf95", "#ec9235", "#8f7bcb", "#ea9062", "#ffd34d"];
+    const lit = (home.saved + 4) / (home.babies + 4);
+    drawLights(c, t, 58, 90, 550, lit);
+    drawLights(c, t + 3, 182, 60, 540, lit);
+    const colours = ["#6cc344", "#45cf95", "#ec9235", "#8f7bcb", "#ea9062", "#ffd34d", "#9bdcf7", "#38b6e8", "#f0a030", "#c7c3de"];
     (world.room.at.p ?? []).forEach((p, i) => {
       const open = i < home.open;
       const y = p.y - 2;
@@ -617,7 +788,7 @@ export class View {
         disc(c, p.x + dx - 1, y + dy - 1, r - 1.5, "#8b8fae");
       }
       // A light bounces over the newest tunnel.
-      if (i === home.open - 1 && home.saved < 18) stamp(c, ["yyyyyyy", ".yyyyy.", "..yyy..", "...y..."], { y: "#ffe27a" }, p.x - 3, y - 36 + Math.sin(t * 5) * 3);
+      if (i === home.open - 1 && home.saved < home.babies) stamp(c, ["yyyyyyy", ".yyyyy.", "..yyy..", "...y..."], { y: "#ffe27a" }, p.x - 3, y - 36 + Math.sin(t * 5) * 3);
     });
     (world.room.at.h ?? []).forEach((h, i) => {
       const won = home.gems >= (i + 1) * GEMS_PER_HAT;

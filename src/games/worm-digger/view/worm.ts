@@ -85,6 +85,15 @@ export function drawWorm(c: Ctx, w: Worm, t: number, lift: number, cheer: boolea
     disc(c, hx + f * 5, hy - 6, 2.4, "#3a1b33");
     disc(c, hx + f * 5, hy - 6, 1.5, "#fffbe0");
   }
+  if (w.snorkel) {
+    // A mask over the eyes, and a pipe behind.
+    c.fillStyle = "#ff7a3d";
+    c.fillRect(ex - 5, ey - 3, 11, 1);
+    c.fillRect(ex - 5, ey + 3, 11, 1);
+    c.fillRect(Math.round(hx) - f * 7, Math.round(hy) - 12, 2, 13);
+    c.fillStyle = "rgba(159,232,255,.35)";
+    c.fillRect(ex - 5, ey - 2, 11, 5);
+  }
   if (w.tool === "axe") {
     const hit = w.swing > 0.1;
     const { rows, ink } = TOOLS.axe;

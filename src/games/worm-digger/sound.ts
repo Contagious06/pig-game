@@ -14,6 +14,7 @@ const SUNNY = "C5 . E5 G5 . E5 A5 G5 | E5 . D5 E5 . C5 D5 . | C5 . E5 G5 . A5 C6
 const BOUNCY = "G5 . D5 . G5 A5 B5 . | A5 . E5 . A5 . . . | G5 . D5 . G5 A5 B5 D6 | C6 B5 A5 . D5 . . . | E5 . G5 C6 . B5 A5 . | B5 . G5 E5 . . D5 . | E5 F5 G5 A5 . B5 C6 A5 | G5 . D5 . G5 . . .";
 const WOODS = "A4 . C5 E5 . D5 C5 . | D5 . F5 A5 . G5 F5 . | E5 . G5 E5 . D5 C5 . | B4 . D5 E5 . . . . | A4 . C5 E5 . A5 G5 . | F5 . E5 D5 . C5 D5 . | E5 D5 C5 B4 . C5 D5 B4 | A4 . E5 . A4 . . .";
 const DRIP = "E5 . . B5 . . A5 . | . . G5 . . . . . | D5 . . A5 . . G5 . | . . E5 . . . . . | C5 . . G5 . . F5 . | . . E5 . D5 . . . | E5 . G5 . B5 . D6 . | B5 . . . . . . .";
+const MARCH = "D5 . F5 D5 A5 . F5 . | D5 . F5 D5 A5 . . . | G5 . B5 G5 . E5 G5 . | A5 . G5 E5 . . . . | D5 . F5 D5 A5 . F5 . | C6 . A5 F5 . A5 C6 . | B5 A5 G5 E5 . F5 E5 . | D5 . A4 . D5 . . .";
 const TUNES: Record<Theme, Tune> = {
   burrow: { bpm: 96, wave: "triangle", notes: SUNNY, roots: "C3 A2 C3 G2 F2 C3 G2 C3" },
   garden: { bpm: 126, wave: "square", notes: SUNNY, roots: "C3 A2 C3 G2 F2 C3 G2 C3" },
@@ -21,6 +22,10 @@ const TUNES: Record<Theme, Tune> = {
   timber: { bpm: 118, wave: "square", notes: WOODS, roots: "A2 D3 C3 E3 A2 D3 E3 A2" },
   caves: { bpm: 92, wave: "sine", notes: DRIP, roots: "E3 E3 D3 E3 C3 D3 E3 E3" },
   ridge: { bpm: 146, wave: "square", notes: WOODS, roots: "A2 F2 C3 G2 A2 F2 G2 A2" },
+  frost: { bpm: 112, wave: "sine", notes: SUNNY, roots: "C3 A2 F2 G2 F2 C3 G2 C3" },
+  bay: { bpm: 104, wave: "triangle", notes: BOUNCY, roots: "G2 E3 C3 D3 C3 G2 D3 G2" },
+  hive: { bpm: 152, wave: "square", notes: MARCH, roots: "D3 D3 G2 A2 D3 F2 G2 D3" },
+  moon: { bpm: 84, wave: "sine", notes: DRIP, roots: "C3 G2 F2 C3 F2 G2 E3 C3" },
   party: { bpm: 144, wave: "square", notes: BOUNCY, roots: "G2 D3 G2 D3 C3 E3 C3 G2" },
 };
 const pitch = (n: string) => 440 * 2 ** (({ C: -9, D: -7, E: -5, F: -4, G: -2, A: 0, B: 2 }[n[0]]! + (Number(n[1]) - 4) * 12) / 12);
@@ -180,6 +185,15 @@ export class Sound {
       case "zoom": this.note("sawtooth", 300, 1400, at, 0.35, 0.09); break;
       case "cart": run([440, 440, 660], 0.09, 0.1, 0.09); break;
       case "wake": run([988, 1319], 0.08, 0.3, 0.12, "sine"); break;
+      case "slide": this.hiss(at, 0.3, 0.25, 3200); break;
+      case "warp": this.note("sine", 300, 1300, at, 0.22, 0.25); this.note("sine", 1300, 420, at + 0.16, 0.2, 0.18); break;
+      case "bump": this.note("square", 300, 110, at, 0.14, 0.12); break;
+      case "tick": this.note("square", 1200, 1100, at, 0.03, 0.08); break;
+      case "skip": this.hiss(at, 0.12, 0.35, 1500); this.note("sine", 300, 620, at, 0.1, 0.2); break;
+      case "note7": this.note("sine", 523, 523, at, 0.6, 0.3); break;
+      case "note8": this.note("sine", 659, 659, at, 0.6, 0.3); break;
+      case "note9": this.note("sine", 784, 784, at, 0.6, 0.3); break;
+      case "tune": run([523, 659, 784, 1047], 0.09, 0.3, 0.12, "sine"); break;
       case "enter": this.note("sine", 700, 180, at, 0.4, 0.3); break;
       case "baby": run([523, 659, 784, 1047, 784, 1047, 1319, 1568], 0.11, 0.35, 0.1); break;
     }

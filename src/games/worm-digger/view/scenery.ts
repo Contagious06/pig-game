@@ -22,6 +22,10 @@ const SCENES: Record<Theme, Scene> = {
   caves: { ...DAY, sky: ["#17122e"], cloud: null },
   ridge: { ...DAY, sky: ["#4a5fb0", "#6d73c0", "#9a86c6", "#cf98ba", "#f3ac9f", "#ffcb94"], far: ["#8b77ae", "#a48dc0"], mid: ["#7a5a92", "#9170a6"], bush: ["#a5506a", "#c06677"], sun: ["#ffd6a0", "#ffb36b", "#ffcf8e"], sunAt: [320, 120], cloud: ["#ffdcc8", "#d9a3b5"] },
   party: { ...DAY, sky: ["#141338", "#1b1a49", "#25245c", "#32306e", "#443f80", "#5a4f8e"], far: ["#322d63", "#3d3772"], mid: ["#28284f", "#33345f"], bush: ["#1d3a4d", "#28505c"], sun: ["#46437c", "#fff4cf", "#fffbe8"], sunAt: [92, 58], cloud: null },
+  frost: { ...DAY, sky: ["#8fb8ea", "#a4c8f0", "#bbd8f5", "#d2e6f8", "#e6f1fa", "#f8f6f4"], far: ["#b9cdea", "#f4f9ff"], mid: ["#94b3da", "#e6f1ff"], bush: ["#5f8fae", "#ffffff"], sun: ["#fff6dc", "#ffeeb0", "#fff8d8"], sunAt: [470, 62], cloud: ["#ffffff", "#c9dcf0"] },
+  bay: { ...DAY, sky: ["#38b6e8", "#56c6ee", "#7ad6f2", "#a0e5f4", "#c8f1f2", "#eefae8"], far: ["#4fb7d6", "#8be0ee"], mid: ["#36a3c9", "#6fd0e4"], bush: ["#3fa884", "#63c69a"], sunAt: [120, 50] },
+  hive: { ...DAY, sky: ["#f5c85a", "#f8d36c", "#fadd82", "#fce79c", "#fdefb8", "#fff7d6"], far: ["#e0b04c", "#efc566"], mid: ["#c48f3a", "#d8a549"], bush: ["#7f8f35", "#a3b44a"], sun: ["#fff6c8", "#fff0a0", "#fffbe0"], sunAt: [320, 60], cloud: ["#fffbe6", "#f3dc9a"] },
+  moon: { ...DAY, sky: ["#0d0b24", "#13102e", "#1a1638", "#221c44", "#2b2350", "#352a5c"], far: ["#4a4570", "#6b6594"], mid: ["#5f5a86", "#827ca9"], bush: ["#6e6994", "#8f8ab3"], sun: ["#1f4f86", "#3f94dc", "#58b3ea"], sunAt: [500, 64], cloud: null },
   burrow: { ...DAY, sky: ["#5a3030"], cloud: null },
 };
 
@@ -36,7 +40,7 @@ export function paintScene(theme: Theme): HTMLCanvasElement {
     for (let x = i % 2; i && x < ROOM_W; x += 2) c.fillRect(x, i * 32 - 1, 1, 1);
     for (let x = 0; i && x < ROOM_W; x += 4) c.fillRect(x, i * 32 - 3, 1, 1);
   });
-  if (theme === "party") for (let i = 0; i < 110; i++) {
+  if (theme === "party" || theme === "moon") for (let i = 0; i < 110; i++) {
     c.fillStyle = i % 5 ? "#8f8cc4" : "#fff4cf";
     c.fillRect(Math.floor(speck(i, 1) * ROOM_W), Math.floor(speck(i, 2) * 130), 1, 1);
   }
@@ -45,6 +49,8 @@ export function paintScene(theme: Theme): HTMLCanvasElement {
   disc(c, sx, sy, 25, s.sun[0]);
   disc(c, sx, sy, 20, s.sun[1]);
   disc(c, sx - 4, sy - 4, 13, s.sun[2]);
+  // From the moon, home hangs in the sky.
+  if (theme === "moon") for (const [dx, dy, r] of [[-8, -5, 7], [-2, -1, 5], [9, 7, 6], [6, -12, 4]]) disc(c, sx + dx, sy + dy, r, "#6fcf7a");
 
   const hill = (base: number, size: number, wide: number, shift: number, [colour, light]: [string, string]) => {
     for (let x = 0; x < ROOM_W; x++) {
@@ -87,11 +93,38 @@ export function paintScene(theme: Theme): HTMLCanvasElement {
     disc(c, x - r * 0.4, top - r * 0.2, 2, "#ffd9dd");
     disc(c, x + r * 0.35, top - r * 0.35, 3, "#ffd9dd");
   }
-  if (theme === "timber") for (let i = 0; i < 26; i++) {
+  if (theme === "bay") for (let i = 0; i < 4; i++) {
+    // Little boats far out.
+    const x = 60 + i * 160 + Math.round(speck(i, 8) * 60);
+    for (let j = 0; j < 18; j++) {
+      c.fillStyle = "#fffaf0";
+      c.fillRect(x, 104 + j, Math.round(j * 0.7), 1);
+    }
+    c.fillStyle = "#e8743b";
+    c.fillRect(x - 6, 123, 20, 4);
+  }
+  if (theme === "hive") for (let j = 0; j < 7; j++) for (let i = 0; i < 24; i++) {
+    // Honeycomb hills.
+    if (speck(i, j, 12) < 0.45) continue;
+    const x = i * 28 + (j % 2) * 14;
+    const y = 122 + j * 9;
+    disc(c, x, y, 6, "#b37d2c");
+    disc(c, x, y, 4, speck(i, j, 13) > 0.5 ? "#ffd05c" : "#a06c24");
+  }
+  if (theme === "moon") for (let i = 0; i < 22; i++) {
+    const x = speck(i, 21) * ROOM_W;
+    const y = 126 + speck(i, 22) * 34;
+    c.fillStyle = "#514b78";
+    c.fillRect(Math.round(x) - 7, Math.round(y), 14, 3);
+    c.fillStyle = "#938db8";
+    c.fillRect(Math.round(x) - 6, Math.round(y) + 3, 12, 1);
+  }
+  if (theme === "timber" || theme === "frost") for (let i = 0; i < 26; i++) {
     const x = i * 26 + speck(i, 3) * 14;
     const h = 46 + speck(i, 7) * 40;
-    c.fillStyle = i % 3 ? "#8f5140" : "#7b4539";
     for (let j = 0; j < h; j++) {
+      // Snow sits on the top of each branch.
+      c.fillStyle = theme === "frost" ? (j % 16 < 5 ? "#f4f9ff" : i % 3 ? "#6d95b8" : "#5b82a8") : i % 3 ? "#8f5140" : "#7b4539";
       const half = Math.round(((j % 16) / 16) * 7 + (j / h) * 8);
       c.fillRect(Math.round(x) - half, Math.round(166 - h + j), half * 2 + 1, 1);
     }
@@ -115,6 +148,15 @@ export function drawSky(c: Ctx, theme: Theme, t: number) {
       disc(c, x, y + dy, 11, colour);
       disc(c, x + 14, y + 3 + dy, 8, colour);
     }
+  }
+  if (theme === "frost") for (let i = 0; i < 46; i++) {
+    c.fillStyle = "#ffffff";
+    c.fillRect(Math.round((i * 71 + Math.sin(t * 0.7 + i) * 16 + t * 5) % ROOM_W), Math.round((i * 47 + t * (12 + (i % 5) * 4)) % 185), i % 4 ? 1 : 2, i % 4 ? 1 : 2);
+  }
+  if (theme === "moon") for (let i = 0; i < 16; i++) {
+    if (Math.sin(t * 2 + i * 1.9) < 0.3) continue;
+    c.fillStyle = "#fffbe8";
+    c.fillRect(Math.round(speck(i, 31) * ROOM_W), Math.round(speck(i, 32) * 110), 2, 2);
   }
   if (theme === "timber") for (let i = 0; i < 14; i++) {
     // Leaves drift down in autumn.
@@ -145,8 +187,8 @@ const SHROOM = [".rrr.", "rwrrw", "rrrrr", "..s..", "..s.."];
 /** Plants stand on the grass until somebody digs it away. */
 export function drawPlant(c: Ctx, theme: Theme, kind: number, x: number, ground: number, sway: number) {
   const petals = [["#ff6f91", "#ffd75e"], ["#ff9d4d", "#fff"], ["#b78bff", "#ffd75e"]][kind % 3];
-  const leaf = { timber: "#bd5f2d", ridge: "#cf8a43", party: "#277d74", meadow: "#239a80" }[theme as string] ?? "#3f9b45";
-  const flowers = theme === "garden" || theme === "meadow";
+  const leaf = { timber: "#bd5f2d", ridge: "#cf8a43", party: "#277d74", meadow: "#239a80", frost: "#7fb2d9", bay: "#5fae5a", hive: "#6f8f2f", moon: "#a5a0c6" }[theme as string] ?? "#3f9b45";
+  const flowers = theme === "garden" || theme === "meadow" || theme === "bay" || theme === "hive";
   const rows = kind % 5 < 2 || (!flowers && kind % 5 < 4) ? TUFT : theme === "timber" || (theme === "meadow" && kind % 2) ? SHROOM : kind % 2 ? TULIP : DAISY;
   const ink = { r: petals[0], w: "#ffffff", y: "#ffc93c", g: leaf, s: "#f3e6d2" };
   const half = Math.ceil(rows.length / 2);

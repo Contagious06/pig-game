@@ -1,3 +1,4 @@
+import { PRIZES } from "../rules/hats";
 import { sheet, stamp } from "./pixels";
 
 export type Ink = Record<string, string>;
@@ -13,12 +14,14 @@ export const CRUMB = make({ y: "#ffd34d", w: "#fffbe0", o: "#ef9a2d", k: "#6e341
 export const KEY = make({ y: "#ffd34d", w: "#fff3b0", o: "#d98a1f" }, ".kkkk.......", "kywyykkkkkk.", "kyk.kyyyyyyk", "kyyyokkkokok", ".kkkk..k.k..");
 export const BELL = make({ y: "#ffd34d", o: "#d98a1f" }, "...kk...", "..kyyk..", ".kyyyok.", ".kyyyok.", "kyyyyyok", "kkkkkkkk", "...kk...");
 export const BERRY = make({ r: "#ff5fa2", w: "#ffd0e4", g: "#5cc34a", b: "#8a5bff" }, "...g.g..", "....g...", "..krrk..", ".krwrrk.", "krwrrrbk", "krrrrbbk", ".krrbbk.", "..kkkk..");
-export const TOOLS: Record<"axe" | "rope" | "rocket" | "lamp", Sprite> = {
+export const TOOLS: Record<"axe" | "rope" | "rocket" | "lamp" | "snorkel", Sprite> = {
   axe: make({ s: "#dfe6f2", d: "#9aa6c2", w: "#b57b45" }, "..kkkk....", ".kssdwk...", "kssddwk...", "kssddwk...", ".kkkkwk...", "....kwk...", "....kwk...", "....kwk...", "....kwk...", "....kkk..."),
   rope: make({ r: "#e3b36b", d: "#b57f3f", s: "#dfe6f2" }, "...kkkk...", "..krrrrk..", ".krdkkdrk.", ".krk..krk.", ".krdkkdrk.", "..krrrrk..", "...kkdrkk.", ".....krssk", "......ksk.", ".......k.."),
   rocket: make({ r: "#ff5a5a", w: "#f4f1ff", b: "#6fd6ff", d: "#c9c3e0", f: "#ffb03b" }, "...kkk....", "..krrrk...", ".kwwwdk...", ".kwbwdk...", ".kwwwdk...", "kkwwwdkk..", "krwwwdrk..", "krkkkkrk..", ".k.ff.k...", "...ff....."),
   lamp: make({ y: "#fff0a8", o: "#ffb03b", s: "#9aa6c2", b: "#6d7093" }, "..kkkkkk..", ".kssssssk.", "kbbkkkkbbk", "kbkyyyykbk", ".kyywwyyk.", ".kyywwyyk.", ".kyyyyyyk.", "..kooook..", "...kkkk..."),
+  snorkel: make({ r: "#ff7a3d", b: "#9fe8ff", w: "#ffffff", d: "#4fb4dd" }, "........kk", ".......krk", ".......krk", ".kkkkkkkrk", "kwbbkwbbkk", "kbbdkbbdkk", ".kkk.kkkrk", ".......krk", "....kkkkrk", "....krrrk.", ".....kkk.."),
 };
+export const SPROUT = make({ g: "#4db14b", l: "#a8ec7a", d: "#3f9b45" }, "...kk.kk...", "..kllkllk..", ".kllgkgllk.", ".kggkkkggk.", "..kkkdkkk..", "kkk.kdk.kkk", "kllkkdkkllk", ".kggkdkggk.", "..kkkdkkk..", "....kdk....", "....kdk....");
 TOOLS.lamp.ink.w = "#ffffff";
 
 /** The first four belong to each player. The rest are won with gems. */
@@ -33,10 +36,13 @@ export const HATS: Record<string, Sprite> = {
   wizard: make({ b: "#5b5be0", y: "#ffe27a", d: "#3d3bb0" }, ".....bb...", "....bbb...", "...bbyb...", "..bybbbb..", ".bbbbbybb.", "dddddddddd"),
   party: make({ r: "#ff6f91", y: "#ffe27a", b: "#6fd6ff" }, "....yy....", "....rr....", "...bbbb...", "...rrrr...", "..bbbbbb..", ".rrrrrrrr."),
   star: make({ w: "#eaf6ff", b: "#9fd4f5", d: "#6a9cc9" }, "...wwww...", "..wwwwbb..", ".wwb...bb.", ".wb.....b.", ".wb.....b.", ".dddddddd."),
+  bunny: make({ w: "#fff6f0", p: "#ff9fb8", d: "#d9c3cf" }, ".ww...ww..", ".wpw..wpw.", ".wpw..wpw.", ".wpw..wpw.", "..wpwwpw..", "..dwwwwd.."),
+  pirate: make({ b: "#38304f", d: "#241c38", w: "#ffffff", y: "#ffcb3d" }, "....bb....", "..bbbbbb..", ".bbwbbwbb.", "bbbbwwbbbb", "yyyyyyyyyy", ".dd....dd."),
+  duck: make({ y: "#ffd93d", o: "#ff9d2e", d: "#e2a92b", e: "#2c1836" }, "...yyyy...", "..yyyeyy..", "..yyyyyooo", "y.yyyyyoo.", "yyyyyyyyd.", ".ddddddd.."),
+  sunflower: make({ y: "#ffd34d", o: "#ff9d2e", b: "#7a4a2a", l: "#a56b3d" }, "..yy.yy...", ".yoyyyoyy.", "yyybblbyyy", ".oybllbyo.", "yyybblbyyy", ".yoyyyoyy."),
 };
 export const OWN_HATS = ["hard", "cap", "sprout", "bow"];
-export const PRIZE_HATS = ["crown", "pot", "viking", "wizard", "party", "star"];
-export const GEMS_PER_HAT = 3;
+export const PRIZE_HATS = PRIZES.map((p) => p.hat);
 
 export const WORMS = [
   { line: "#6b2346", skin: "#ff93b0", band: "#f3708f", shine: "#ffc4d1" },
@@ -44,12 +50,15 @@ export const WORMS = [
   { line: "#245227", skin: "#a5e067", band: "#79c14b", shine: "#dcf7b0" },
   { line: "#7a3414", skin: "#ffb45e", band: "#f2923a", shine: "#ffdfaa" },
 ];
-export const POWERS = { red: "#ff5a5a", blue: "#4aa8ff", gold: "#ffc93c" };
+export const POWERS = { red: "#ff5a5a", blue: "#4aa8ff", gold: "#ffc93c", green: "#4fd07a" };
+/** The bells, low to high. Each has its own colour and number of dots. */
+export const BELLS: Record<string, string> = { 7: "#ff8fd0", 8: "#6fd6ff", 9: "#ffe27a" };
 /** Each colour also has a shape, so colour is never the only clue. */
 export const SHAPES = {
   red: [".www.", "wwwww", "wwwww", "wwwww", ".www."],
   blue: ["..w..", ".www.", "wwwww", ".www.", "..w.."],
   gold: ["..w..", "wwwww", ".www.", "wwwww", "w...w"],
+  green: ["..www", "..w.w", "..w..", "www..", "www.."],
 };
 export const DIGITS = ["www w.w w.w w.w www", ".w. ww. .w. .w. www", "www ..w www w.. www", "www ..w .ww ..w www", "w.w w.w www ..w ..w", "www w.. www ..w www", "www w.. www w.w www", "www ..w .w. .w. .w.", "www w.w www w.w www", "www w.w www ..w www"].map((d) => d.split(" "));
 

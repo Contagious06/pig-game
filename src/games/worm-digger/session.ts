@@ -1,10 +1,10 @@
 import type { Controls, Device } from "./controls";
+import { GEMS_PER_HAT, PRIZES } from "./rules/hats";
 import { BURROW, LEVELS } from "./rules/levels";
 import { readRoom, type Tip, type Tool } from "./rules/room";
-import { FUEL, MAX_LEAVES, NOTHING, STEP, World } from "./rules/world";
+import { FUEL, NOTHING, STEP, World, type Worm } from "./rules/world";
 import { storeSave, type Save } from "./save";
 import { readAloud, type Sound } from "./sound";
-import { GEMS_PER_HAT, PRIZE_HATS } from "./view/sprites";
 import { TOP, VIEW_H, VIEW_W, View } from "./view/view";
 
 export interface Player {
@@ -27,10 +27,11 @@ export interface Hud {
   gems: number;
   crumbs: number;
   done: number;
-  players: (Player & { leaves: number; tool: Tool | null; lamp: boolean; fuel: number })[];
+  players: (Player & { leaves: number; tool: Tool | null; lamp: boolean; snorkel: boolean; fuel: number; sprout: boolean })[];
   tip: { what: Tip | "enter"; device: Device } | null;
 }
 const NEEDS: Partial<Record<Tip, Tool>> = { chop: "axe", swing: "rope", fly: "rocket", dash: "rocket" };
+const READY: Partial<Record<Tip, (w: Worm) => boolean>> = { leaf: (w) => w.seeds > 0, swim: (w) => w.wet };
 const HINT_AFTER = 18;
 
 /** One visit to the game: who is playing, where they are, and what happens next. */
@@ -74,9 +75,10 @@ export class Session {
     for (const p of this.players) this.world.addWorm(p.slot, save.hats[p.slot]);
     if (!place) {
       this.world.openTunnels = Math.min(LEVELS.length, save.done + 1);
-      this.world.hats = (this.world.room.at.h ?? []).slice(0, Math.floor(save.gems.length / GEMS_PER_HAT)).map((h, i) => ({ ...h, hat: PRIZE_HATS[i] }));
+      this.world.hats = (this.world.room.at.h ?? []).slice(0, Math.floor(save.gems.length / GEMS_PER_HAT)).map((h, i) => ({ ...h, hat: PRIZES[i].hat }));
     }
     this.view = new View(this.world, this.theme, place ? place.level * 3 + place.room : 0, place ? null : {
+      babies: LEVELS.length * 3,
       open: this.world.openTunnels,
       saved: save.done * 3,
       gems: save.gems.length,
@@ -97,7 +99,7 @@ export class Session {
     const worm = this.world.addWorm(slot, this.save.hats[slot]);
     // Friends who join later appear beside somebody who is already playing.
     const friend = this.world.worms.find((w) => w !== worm && w.mode === "free");
-    if (friend) Object.assign(worm, { x: friend.x, y: friend.y, body: friend.body.map((b) => ({ ...b })), lamp: friend.lamp, safe: { ...friend.safe } });
+    if (friend) Object.assign(worm, { x: friend.x, y: friend.y, body: friend.body.map((b) => ({ ...b })), lamp: friend.lamp || worm.lamp, snorkel: friend.snorkel, safe: { ...friend.safe } });
     worm.vy = -185;
     // Hop to one side, so nobody hides behind anybody.
     worm.popping = 0.25 + slot * 0.12;
@@ -215,11 +217,11 @@ export class Session {
     const { world, place, save } = this;
     const first = this.players[0];
     const worm = first && world.worms.find((w) => w.slot === first.slot);
-    const what = (world.room.tips ?? []).find((t) => !this.did.has(t) && (!NEEDS[t] || worm?.tool === NEEDS[t]));
+    const what = (world.room.tips ?? []).find((t) => !this.did.has(t) && (!NEEDS[t] || worm?.tool === NEEDS[t]) && (!READY[t] || (worm && READY[t](worm))));
     const visitor = this.visitor();
     return {
       place,
-      goal: world.room.goal,
+      goal: (!place && this.hatNote()) || world.room.goal,
       fresh: this.age < 6 && !this.closing,
       won: world.won,
       finished: this.finished,
@@ -229,10 +231,23 @@ export class Session {
       done: save.done,
       players: this.players.map((p) => {
         const w = world.worms.find((o) => o.slot === p.slot)!;
-        return { ...p, leaves: MAX_LEAVES - w.leaves.length, tool: w.tool, lamp: w.lamp, fuel: Math.ceil((w.fuel / FUEL) * 5) };
+        return { ...p, leaves: w.seeds, sprout: w.seeds > 0 || !!world.room.at.s, tool: w.tool, lamp: w.lamp, snorkel: w.snorkel, fuel: Math.ceil((w.fuel / FUEL) * 5) };
       }),
       tip: visitor ? { what: "enter", device: visitor.device } : what && worm && !world.won ? { what, device: first.device } : null,
     };
+  }
+  /** In the burrow, what the hat overhead does or how to win it. */
+  private hatNote() {
+    const { world, save } = this;
+    const hooks = world.room.at.h ?? [];
+    for (const w of world.worms) {
+      const i = hooks.findIndex((h) => Math.abs(h.x - w.x) < 14 && w.y > h.y - 10 && w.y < h.y + 70);
+      if (i < 0) continue;
+      const { hat, name, does } = PRIZES[i];
+      const more = (i + 1) * GEMS_PER_HAT - save.gems.length;
+      return more > 0 ? `${name}: ${does}. Find ${more} more ${more > 1 ? "gems" : "gem"}!` : `${name}: ${does}. ${w.hat === hat ? "Jump to put it back" : "Jump to wear it"}`;
+    }
+    return "";
   }
   /** The first player standing at an open tunnel. */
   private visitor() {

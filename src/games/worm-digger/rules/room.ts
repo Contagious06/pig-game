@@ -13,25 +13,32 @@ export const ROOT = 3;
 export const CRYSTAL = 4;
 export const DOOR = 5;
 export const WATER = 6;
+export const ICE = 7;
 
 export interface Spot {
   x: number;
   y: number;
 }
-export type Power = "red" | "blue" | "gold";
+/** Green comes from ringing the bells in the right order. */
+export type Power = "red" | "blue" | "gold" | "green";
 export type Tool = "axe" | "rope" | "rocket";
-export type Tip = "move" | "jump" | "dig" | "climb" | "leaf" | "chop" | "swing" | "fly" | "dash";
-export type Theme = "garden" | "meadow" | "timber" | "caves" | "ridge" | "party" | "burrow";
+export type Tip = "move" | "jump" | "dig" | "climb" | "leaf" | "chop" | "swing" | "fly" | "dash" | "swim" | "ring";
+export type Theme = "garden" | "meadow" | "timber" | "caves" | "ridge" | "party" | "frost" | "bay" | "hive" | "moon" | "burrow";
 
 /**
  * One character per tile:
  *   . air   # dirt   X stone   R roots (axe)   C crystal (rocket dash)   ~ water
+ *   I ice: boulders slide until something stops them
  *   W worms start    B baby worm, the goal
  *   o crumb in the air    c crumb in the dirt    g gem in the air    G gem in the dirt
  *   K key   H locked door
  *   1 2 3 buttons and 4 5 6 levers: red, blue, gold
  *   a b d doors: red, blue, gold    m needs red and blue    N needs all three
- *   A axe   P rope   J rocket pack   L head lamp   (on stands)
+ *   n needs the tune    e needs red, blue and the tune
+ *   7 8 9 bells that play a tune, hung where a jump reaches them
+ *   A axe   P rope   J rocket pack   L head lamp   S snorkel   (on stands)
+ *   s sprout that gives three leaves; without one a room has none
+ *   E beetle that walks back and forth    U U and V V pairs of magic holes
  *   O boulder   M mushroom   F glow flower   r ring   T tree   Z zoom berry
  *   > < zoom arrows    p a tunnel to a level    h a hat to wear   (in the burrow)
  */
@@ -49,6 +56,14 @@ export interface RoomPlan {
   movers?: { at: [number, number]; to: [number, number]; wide?: number; log?: boolean; by?: Power }[];
   cannons?: { at: [number, number]; fire: [number, number] }[];
   cart?: { path: [number, number][]; by?: Power };
+  /** Jets of bubbles that lift worms. */
+  vents?: { at: [number, number]; tall: number; by?: Power }[];
+  /** Levers of these colours switch themselves off after this many seconds. */
+  timed?: Partial<Record<Power, number>>;
+  /** The order to ring the bells in, and where the sign showing it stands. */
+  song?: { notes: string; sign: [number, number] };
+  /** 1 is normal. Less makes jumps high and floaty. */
+  gravity?: number;
   /** Morris the mole fills the door that needs all three colours. */
   mole?: boolean;
 }
@@ -60,9 +75,9 @@ export interface Room extends Omit<RoomPlan, "map"> {
 }
 
 const KINDS: Record<string, number> = {
-  "#": DIRT, c: DIRT, G: DIRT, X: STONE, R: ROOT, C: CRYSTAL, "~": WATER, H: DOOR, a: DOOR, b: DOOR, d: DOOR, m: DOOR, N: DOOR,
+  "#": DIRT, c: DIRT, G: DIRT, X: STONE, R: ROOT, C: CRYSTAL, "~": WATER, I: ICE, H: DOOR, a: DOOR, b: DOOR, d: DOOR, m: DOOR, N: DOOR, n: DOOR, e: DOOR,
 };
-export const DOORS: Record<string, Power[]> = { H: [], a: ["red"], b: ["blue"], d: ["gold"], m: ["red", "blue"], N: ["red", "blue", "gold"] };
+export const DOORS: Record<string, Power[]> = { H: [], a: ["red"], b: ["blue"], d: ["gold"], m: ["red", "blue"], N: ["red", "blue", "gold"], n: ["green"], e: ["red", "blue", "green"] };
 export const SWITCHES: Record<string, Power> = { 1: "red", 2: "blue", 3: "gold", 4: "red", 5: "blue", 6: "gold" };
 
 export function readRoom({ map, ...plan }: RoomPlan): Room {
@@ -71,9 +86,11 @@ export function readRoom({ map, ...plan }: RoomPlan): Room {
   map.forEach((line, ty) => {
     if (line.length !== COLS / 2) throw new Error(`Row ${ty} is ${line.length} tiles wide: ${line}`);
     [...line].forEach((ch, tx) => {
-      const kind = KINDS[ch] ?? AIR;
+      // Things floating in a pool have water around them, not a pocket of air.
+      const sunk = ch !== "." && [line[tx - 1], line[tx + 1], map[ty - 1]?.[tx]].includes("~");
+      const kind = KINDS[ch] ?? (sunk ? WATER : AIR);
       for (const [dx, dy] of [[0, 0], [1, 0], [0, 1], [1, 1]]) room.cells[(ty * 2 + dy) * COLS + tx * 2 + dx] = kind;
-      if (!".#X~".includes(ch)) (room.at[ch] ??= []).push({ x: tx * TILE + 8, y: ty * TILE + 8 });
+      if (!".#X~I".includes(ch)) (room.at[ch] ??= []).push({ x: tx * TILE + 8, y: ty * TILE + 8 });
     });
   });
   // Tunnels count along the bottom, then back along the top, the way worms walk.

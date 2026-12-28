@@ -1,4 +1,4 @@
-import { AIR, CELL, COLS, CRYSTAL, DIRT, DOOR, ROOM_H, ROOM_W, ROOT, ROWS, STONE, WATER, type Theme } from "../rules/room";
+import { AIR, CELL, COLS, CRYSTAL, DIRT, DOOR, ICE, ROOM_H, ROOM_W, ROOT, ROWS, STONE, WATER, type Theme } from "../rules/room";
 import type { World } from "../rules/world";
 import { sheet, speck, type Ctx } from "./pixels";
 
@@ -15,6 +15,10 @@ const LOOKS: Record<Theme, { dirt: [string, string, string, string]; edge: strin
   caves: { dirt: ["6d5aa6", "5f4d97", "524287", "463876"], edge: "8f7bcb", line: "271c4d", grass: ["7de3d0", "49b7b4", "2c8a94"], hole: "231a45" },
   ridge: { dirt: ["c96a4a", "b95a45", "a54c42", "8f3f3e"], edge: "ea9062", line: "5b2230", grass: ["ffe08a", "f0bb5b", "cf8a43"], hole: "4c1e33" },
   party: { dirt: ["6b4a7c", "5d4070", "503663", "432d56"], edge: "8d66a0", line: "271939", grass: ["66d9a8", "3aa98a", "277d74"], hole: "26183a" },
+  frost: { dirt: ["7d8fc4", "6d7eb5", "5d6da3", "4f5d90"], edge: "a9bbe6", line: "2c3560", grass: ["ffffff", "e3f1ff", "a9cdf0"], hole: "283055" },
+  bay: { dirt: ["dcae6c", "cd9b5d", "b98650", "a37246"], edge: "f3d08e", line: "6b4530", grass: ["fff0b8", "f5d98c", "d9b162"], hole: "4d3438" },
+  hive: { dirt: ["c98a35", "b8782e", "a26629", "8a5426"], edge: "eab04f", line: "54301a", grass: ["d8e85c", "a8c43c", "6f8f2f"], hole: "452814" },
+  moon: { dirt: ["9c98b8", "8a86a9", "777397", "656184"], edge: "c7c3de", line: "35314f", grass: ["f2efff", "d2cdea", "a5a0c6"], hole: "2a2643" },
   burrow: { dirt: ["a8663f", "9a5a39", "8b4f34", "7b452f"], edge: "cb8954", line: "53281f", grass: ["d9b36a", "c1934f", "a0733d"], hole: "6b3a3a" },
 };
 const STONE_FACE = rgb("8b8fae");
@@ -33,7 +37,10 @@ export class Ground {
   private pebble: number;
   private hole: number;
   private holeDark: number;
+  /** Pools in the newer places are one colour all the way down. */
+  private deep: boolean;
   constructor(private world: World, theme: Theme) {
+    this.deep = !!world.room.at.S || theme === "moon" || theme === "frost";
     const look = LOOKS[theme];
     this.dirt = look.dirt.map((d) => rgb(d));
     this.dark = look.dirt.map((d) => rgb(d, 0.88));
@@ -67,6 +74,7 @@ export class Ground {
     const under = this.world.underground(x, y);
     // Tunnels and caves have a dark back wall; open sky stays clear.
     const back = !under ? 0 : speck(x >> 2, y >> 1, 4) > 0.86 ? this.holeDark : this.hole;
+    if (kind === WATER && this.deep) return speck(x >> 3, y >> 2, 5) > 0.88 ? rgb("3f93cc") : rgb("3a8ac4");
     if (kind === AIR || kind === DOOR || kind === WATER) return back;
 
     // How far this pixel is from open air on each side, up to one cell.
@@ -85,6 +93,12 @@ export class Ground {
       if (Math.min(side, level) === 0 || v === 7 || bx === 15) return STONE_LINE;
       if (v === 0 || bx === 0) return STONE_LIGHT;
       return speck(x >> 1, y >> 1, 9) > 0.85 || v === 6 ? STONE_SHADE : STONE_FACE;
+    }
+    if (kind === ICE) {
+      if (over < 2) return rgb(over ? "e8fbff" : "ffffff");
+      if (Math.min(side, below) === 0) return rgb("5fa8d8");
+      const shine = (x + y) % 22;
+      return shine < 2 ? rgb("ffffff") : shine < 5 ? rgb("c9f1ff") : speck(x >> 2, y >> 2, 8) > 0.8 ? rgb("7fc8ee") : rgb("9bdcf7");
     }
     if (kind === ROOT) {
       // Tangled strands with gaps you can see through.

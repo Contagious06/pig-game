@@ -3,24 +3,24 @@ import { useEffect, useRef, useState, type CSSProperties, type PointerEvent, typ
 import { Controls, pads, type Device } from "./controls";
 import { LEVELS } from "./rules/levels";
 import type { Tip } from "./rules/room";
-import { MAX_LEAVES } from "./rules/world";
 import { loadSave, storeSave, type Save } from "./save";
 import { Session, type Hud } from "./session";
 import { Sound, readAloud, voices } from "./sound";
 import { CRUMB, GEM, TOOLS, WORMS, pictureOf } from "./view/sprites";
 import { VIEW_H, VIEW_W } from "./view/view";
 
-type Move = "sideways" | "down" | "up" | "jump" | "use" | "build";
+type Move = "any" | "sideways" | "down" | "up" | "jump" | "use" | "build";
 const TIPS: Record<Tip | "enter", [Move, string]> = {
   enter: ["use", "Go in"], move: ["sideways", "Move"], jump: ["jump", "Jump"], dig: ["down", "Dig"], climb: ["up", "Climb"], leaf: ["build", "Grow a leaf"],
   chop: ["use", "Chop"], swing: ["use", "Throw rope"], fly: ["jump", "Hold to fly"], dash: ["use", "Dash"],
+  swim: ["any", "Swim"], ring: ["jump", "Ring a bell"],
 };
-const LEFT: Record<Move, string[]> = { sideways: ["A", "D"], down: ["S"], up: ["W"], jump: ["Space"], use: ["E"], build: ["Q"] };
-const RIGHT: Record<Move, string[]> = { sideways: ["←", "→"], down: ["↓"], up: ["↑"], jump: ["Shift"], use: ["Enter"], build: ["/"] };
-const PAD: Record<Move, string[]> = { sideways: ["Stick"], down: ["Stick down"], up: ["Stick up"], jump: ["A"], use: ["X"], build: ["Y"] };
-const TOUCH: Record<Move, string[]> = { sideways: ["◀ ▶"], down: ["▼"], up: ["▲"], jump: ["Jump"], use: ["Use"], build: ["Leaf"] };
+const LEFT: Record<Move, string[]> = { any: ["W", "A", "S", "D"], sideways: ["A", "D"], down: ["S"], up: ["W"], jump: ["Space"], use: ["E"], build: ["Q"] };
+const RIGHT: Record<Move, string[]> = { any: ["↑", "←", "↓", "→"], sideways: ["←", "→"], down: ["↓"], up: ["↑"], jump: ["Shift"], use: ["Enter"], build: ["/"] };
+const PAD: Record<Move, string[]> = { any: ["Stick"], sideways: ["Stick"], down: ["Stick down"], up: ["Stick up"], jump: ["A"], use: ["X"], build: ["Y"] };
+const TOUCH: Record<Move, string[]> = { any: ["▲", "◀", "▼", "▶"], sideways: ["◀ ▶"], down: ["▼"], up: ["▲"], jump: ["Jump"], use: ["Use"], build: ["Leaf"] };
 const keysFor = (d: Device, m: Move) =>
-  d === "touch" ? TOUCH[m] : d.startsWith("pad") ? PAD[m] : d === "left" ? LEFT[m] : d === "right" ? RIGHT[m] : m === "jump" ? LEFT[m] : [...LEFT[m], ...RIGHT[m]];
+  d === "touch" ? TOUCH[m] : d.startsWith("pad") ? PAD[m] : d === "left" ? LEFT[m] : d === "right" ? RIGHT[m] : m === "jump" || m === "any" ? LEFT[m] : [...LEFT[m], ...RIGHT[m]];
 
 const icon = (url: string): CSSProperties => ({ backgroundImage: `url(${url})` });
 
@@ -33,7 +33,7 @@ export default function Game() {
   const [size, setSize] = useState({ w: VIEW_W, h: VIEW_H });
   const [touchy] = useState(() => window.matchMedia("(pointer: coarse)").matches);
   const [art] = useState(() => ({
-    gem: pictureOf(GEM), crumb: pictureOf(CRUMB), axe: pictureOf(TOOLS.axe), rope: pictureOf(TOOLS.rope), rocket: pictureOf(TOOLS.rocket), lamp: pictureOf(TOOLS.lamp),
+    gem: pictureOf(GEM), crumb: pictureOf(CRUMB), axe: pictureOf(TOOLS.axe), rope: pictureOf(TOOLS.rope), rocket: pictureOf(TOOLS.rocket), lamp: pictureOf(TOOLS.lamp), snorkel: pictureOf(TOOLS.snorkel),
   }));
   const canvas = useRef<HTMLCanvasElement>(null);
   const bubble = useRef<HTMLDivElement>(null);
@@ -133,15 +133,16 @@ export default function Game() {
                 <span aria-label={`${saved} of 3 babies saved`}>{[0, 1, 2].map((i) => <i key={i} className={i < saved ? "baby got" : "baby"} />)}</span>
                 <span aria-label={hud.gem ? "Gem found" : "Gem not found yet"}><i className={hud.gem ? "art" : "art none"} style={icon(art.gem)} /></span>
               </>
-            ) : <span aria-label={`${hud.gems} of 18 gems`}><i className="art" style={icon(art.gem)} />{hud.gems}/18</span>}
+            ) : <span aria-label={`${hud.gems} of ${LEVELS.length * 3} gems`}><i className="art" style={icon(art.gem)} />{hud.gems}/{LEVELS.length * 3}</span>}
             <span aria-label={`${hud.crumbs} crumbs`}><i className="art" style={icon(art.crumb)} />{hud.crumbs}</span>
             {hud.players.map((p) => (
-              <span key={p.slot} className="player" style={{ "--worm": WORMS[p.slot].skin } as CSSProperties} aria-label={`Worm ${p.slot + 1}: ${p.leaves} leaves${p.tool ? `, ${p.tool}` : ""}`}>
+              <span key={p.slot} className="player" style={{ "--worm": WORMS[p.slot].skin } as CSSProperties} aria-label={`Worm ${p.slot + 1}${p.sprout ? `: ${p.leaves} leaves` : ""}${p.tool ? `, ${p.tool}` : ""}`}>
                 <i className="face" />
-                <i className={p.leaves ? "leaf got" : "leaf"} />{p.leaves}
+                {p.sprout && <><i className={p.leaves ? "leaf got" : "leaf"} />{p.leaves}</>}
                 {p.tool && <i className="art" style={icon(art[p.tool])} />}
                 {p.tool === "rocket" && <i className="fuel"><b style={{ height: `${p.fuel * 20}%` }} /></i>}
                 {p.lamp && <i className="art" style={icon(art.lamp)} />}
+                {p.snorkel && <i className="art" style={icon(art.snorkel)} />}
               </span>
             ))}
           </div>
@@ -181,6 +182,9 @@ export default function Game() {
           <Menu title="Worm Digger" words={hud.goal}>
             <button type="button" onClick={() => setPaused(false)}>Keep playing</button>
             {place && <button type="button" onClick={() => go({ ...place })}>Start this room again</button>}
+            {place && hud.done > place.level && [0, 1, 2].filter((r) => r !== place.room).map((r) => (
+              <button key={r} type="button" onClick={() => go({ level: place.level, room: r })}>Go to room {r + 1}</button>
+            ))}
             {place && <button type="button" onClick={() => go(null)}>Go to the burrow</button>}
             <button type="button" onClick={() => change({ sound: !options.sound })}>Sound: {options.sound ? "on" : "off"}</button>
             <button type="button" onClick={() => change({ read: !options.read })}>Read aloud: {options.read ? "on" : "off"}</button>

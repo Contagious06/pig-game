@@ -1,6 +1,6 @@
 # Worm Digger
 
-A pixel-art puzzle platformer for 1 to 4 players, for children aged 6 and up. A storm has scattered the baby worms. Reach the baby in each room to save it: there are 6 levels of 3 rooms, and everyone you save comes home to the burrow.
+A pixel-art puzzle platformer for 1 to 4 players, for children aged 6 and up. A storm has scattered the baby worms. Reach the baby in each room to save it: there are 10 levels of 3 rooms, and everyone you save comes home to the burrow.
 
 Play it at `/worm-digger`. To run the site, see the [main README](../../../README.md).
 
@@ -20,16 +20,20 @@ Play it at `/worm-digger`. To run the site, see the [main README](../../../READM
 
 ## Good to know
 
-- Nobody can lose. A ladybird carries worms out of the water, and ringing a bell brings a lost boulder back.
+- Nobody can lose. A ladybird carries worms out of the water, and jumping up to ring a bell brings a lost boulder back.
 - Every room can be finished alone.
 - If nothing changes for about 18 seconds, a firefly shows what to try next.
-- Each room hides one gem. Every 3 gems win a hat, which hangs in the burrow.
+- Worms start each room with no leaves. A sprout gives three. Touching it again takes back the leaves already grown and gives three new ones.
+- Each room hides one gem. Every 3 gems win a hat, which hangs in the burrow. Each hat changes what a worm can do, such as jumping higher or skipping across water. Touch the hook to wear it, and touch it again to put it back.
+- Once a level is finished, the pause menu can go straight to any of its rooms.
 - Reading the goals aloud is off until it is turned on in the pause menu, where the voice can be chosen.
 - Progress is kept in the browser, under `worm-digger` in local storage.
 
 ## Adding or changing a room
 
-Rooms are text maps in `rules/levels.ts`, 40 letters wide and 22 tall. The letters are explained in `rules/room.ts`. Add the way through to `WAYS` in `tests/levels.test.ts`, and a robot checks that the room can be finished.
+Rooms are text maps in `rules/levels.ts`, 40 letters wide and 22 tall. The letters are explained in `rules/room.ts`, along with moving parts such as cannons, bubble jets, timed levers and tunes. Add the way through to `WAYS` in `tests/levels.test.ts`, and a robot checks that the room can be finished. If the gem is out in the open, add the way to it to `GEMS`.
+
+Hats and what they do are listed in `rules/hats.ts`.
 
 The constants at the top of `rules/world.ts` set speeds, jump strength and gravity.
 
@@ -39,7 +43,7 @@ Paths are inside `src/games/worm-digger/`.
 
 | Path | What it does |
 | --- | --- |
-| `rules/` | Rooms, and everything that moves in them, with no drawing or sound |
+| `rules/` | Rooms, hats, and everything that moves in them, with no drawing or sound |
 | `session.ts` | Who is playing, moving between the burrow and rooms, saving and hints |
 | `view/` | Pixel art: scenery, ground, worms, puzzle pieces and effects |
 | `sound.ts` | Music, sounds and reading aloud |
