@@ -11,6 +11,8 @@
   },
   "dependencies": {
     "@fontsource/baloo-2": "^6.0.1",
+    "@fontsource/cabin-sketch": "^6.0.0",
+    "@fontsource/patrick-hand": "^6.0.1",
     "@fontsource/pixelify-sans": "^6.0.0",
     "next": "^16.5.3",
     "react": "^19.3.1",
