@@ -7,6 +7,7 @@ A collection of browser games. The root page lists them all, with filters for ty
 | Pig Splash | `/pig-splash` | [README](src/games/pig-splash/README.md) |
 | Worm Digger | `/worm-digger` | [README](src/games/worm-digger/README.md) |
 | Fold & Fly | `/fold-and-fly` | [README](src/games/fold-and-fly/README.md) |
+| Monster Café | `/monster-cafe` | [README](src/games/monster-cafe/README.md) |
 
 ## Run it
 
