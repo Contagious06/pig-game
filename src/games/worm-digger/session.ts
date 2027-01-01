@@ -1,8 +1,8 @@
 import type { Controls, Device } from "./controls";
-import { GEMS_PER_HAT, PRIZES } from "./rules/hats";
-import { BURROW, LEVELS } from "./rules/levels";
+import { PRIZES, gemsFor } from "./rules/hats";
+import { BURROWS, LEVELS, PER_BURROW } from "./rules/levels";
 import { readRoom, type Tip, type Tool } from "./rules/room";
-import { FUEL, NOTHING, STEP, World, type Worm } from "./rules/world";
+import { FUEL, NOTHING, PASSAGE, STEP, World, type Worm } from "./rules/world";
 import { storeSave, type Save } from "./save";
 import { readAloud, type Sound } from "./sound";
 import { TOP, VIEW_H, VIEW_W, View } from "./view/view";
@@ -17,6 +17,8 @@ export type Place = { level: number; room: number } | null;
 /** What the page around the picture needs to show. */
 export interface Hud {
   place: Place;
+  /** Which burrow they live in, counting from 0. */
+  home: number;
   goal: string;
   /** The goal is shown big for a moment at the start. */
   fresh: boolean;
@@ -25,20 +27,31 @@ export interface Hud {
   finished: boolean;
   gem: boolean;
   gems: number;
+  /** Gems found in each level. */
+  found: number[];
   crumbs: number;
   done: number;
-  players: (Player & { leaves: number; tool: Tool | null; lamp: boolean; snorkel: boolean; fuel: number; sprout: boolean })[];
+  players: (Player & { tool: Tool | null; lamp: boolean; snorkel: boolean; fuel: number })[];
   tip: { what: Tip | "enter"; device: Device } | null;
 }
 const NEEDS: Partial<Record<Tip, Tool>> = { chop: "axe", swing: "rope", fly: "rocket", dash: "rocket" };
-const READY: Partial<Record<Tip, (w: Worm) => boolean>> = { leaf: (w) => w.seeds > 0, swim: (w) => w.wet };
+const READY: Partial<Record<Tip, (w: Worm, world: World) => boolean>> = {
+  swim: (w) => w.wet,
+  turn: (w, world) => world.mirrors.some((m) => Math.abs(m.x - w.x) < 18 && Math.abs(m.y - w.y) < 20),
+};
 const HINT_AFTER = 18;
+/** Where the star doors of each burrow lead, in reading order. */
+const DOORS = [[1], [2, 0], [1]];
+/** How many burrows are open once this many levels are done. */
+export const burrowsOpen = (done: number) => Math.min(BURROWS.length, 1 + Math.floor(done / PER_BURROW));
 
 /** One visit to the game: who is playing, where they are, and what happens next. */
 export class Session {
   world!: World;
   view!: View;
   place: Place = null;
+  /** Which burrow is home. Each one opens when the levels of the one before are done. */
+  home = 0;
   players: Player[] = [];
   finished = false;
   private did = new Set<Tip>();
@@ -52,18 +65,26 @@ export class Session {
   private then: (() => void) | null = null;
 
   constructor(private canvas: HTMLCanvasElement, private controls: Controls, private sound: Sound, readonly save: Save) {
+    this.home = burrowsOpen(save.done) - 1;
     this.enter(null);
   }
 
   get theme() {
-    return this.place ? LEVELS[this.place.level].theme : "burrow";
+    return this.place ? LEVELS[this.place.level].theme : (["burrow", "den", "deep"] as const)[this.home];
   }
 
   /** Close the curtain, go somewhere, and open it again. */
-  go(place: Place) {
+  go(place: Place, home = this.home) {
     if (this.closing) return;
     this.closing = 0.5;
-    this.then = () => this.enter(place);
+    this.then = () => {
+      this.home = place ? Math.floor(place.level / PER_BURROW) : home;
+      this.enter(place);
+    };
+  }
+  /** Put the room back the way it was. */
+  again() {
+    if (this.place && !this.finished && !this.world.won && this.players.length) this.go({ ...this.place });
   }
   private enter(place: Place) {
     const { save } = this;
@@ -71,23 +92,36 @@ export class Session {
     this.finished = false;
     this.owed = this.age = this.stuck = this.wonFor = 0;
     this.step = "";
-    this.world = new World(readRoom(place ? LEVELS[place.level].rooms[place.room] : BURROW), this.did);
+    this.world = new World(readRoom(place ? LEVELS[place.level].rooms[place.room] : BURROWS[this.home]), this.did);
     for (const p of this.players) this.world.addWorm(p.slot, save.hats[p.slot]);
     if (!place) {
-      this.world.openTunnels = Math.min(LEVELS.length, save.done + 1);
-      this.world.hats = (this.world.room.at.h ?? []).slice(0, Math.floor(save.gems.length / GEMS_PER_HAT)).map((h, i) => ({ ...h, hat: PRIZES[i].hat }));
+      this.world.openTunnels = Math.max(0, Math.min(PER_BURROW, save.done + 1 - this.first));
+      this.world.passages = DOORS[this.home].map((b) => b < burrowsOpen(save.done));
+      this.world.hats = (this.world.room.at.h ?? []).flatMap((h, i) => (save.gems.length >= gemsFor(i) ? [{ ...h, hat: PRIZES[i].hat }] : []));
     }
     this.view = new View(this.world, this.theme, place ? place.level * 3 + place.room : 0, place ? null : {
-      babies: LEVELS.length * 3,
+      babies: PER_BURROW * 3,
+      first: this.first,
       open: this.world.openTunnels,
-      saved: save.done * 3,
+      saved: Math.max(0, Math.min(PER_BURROW, save.done - this.first)) * 3,
       gems: save.gems.length,
-      perLevel: LEVELS.map((_, l) => save.gems.filter((g) => g.startsWith(`${l}-`)).length),
+      perLevel: this.found().slice(this.first, this.first + PER_BURROW),
+      passages: this.world.passages,
     });
     this.view.curtain = 0;
     this.view.curtainAt = this.world.room.at.W[0];
     this.sound.setTune(this.theme);
-    if (save.read) readAloud(this.world.room.goal, save.voice);
+    if (save.read) readAloud(this.goal, save.voice);
+  }
+  private found() {
+    return LEVELS.map((_, l) => this.save.gems.filter((g) => g.startsWith(`${l}-`)).length);
+  }
+  /** The first level of this burrow. */
+  private get first() {
+    return this.home * PER_BURROW;
+  }
+  get goal() {
+    return !this.place && burrowsOpen(this.save.done) > this.home + 1 ? "Everyone is home! Take the star door to a new burrow." : this.world.room.goal;
   }
 
   // ---- Who is playing -------------------------------------------------------------------
@@ -181,7 +215,8 @@ export class Session {
     const lead = world.worms[0];
     this.sound.setUnderground(!!this.place && this.theme !== "caves" && !!lead && world.underground(lead.x, lead.y));
 
-    if (world.entered >= 0) this.go({ level: world.entered, room: 0 });
+    if (world.entered >= PASSAGE) this.go(null, DOORS[this.home][world.entered - PASSAGE]);
+    else if (world.entered >= 0) this.go({ level: this.first + world.entered, room: 0 });
     if (world.won) this.celebrate(dt);
     this.guide(dt);
     view.draw(this.canvas, dt);
@@ -217,21 +252,23 @@ export class Session {
     const { world, place, save } = this;
     const first = this.players[0];
     const worm = first && world.worms.find((w) => w.slot === first.slot);
-    const what = (world.room.tips ?? []).find((t) => !this.did.has(t) && (!NEEDS[t] || worm?.tool === NEEDS[t]) && (!READY[t] || (worm && READY[t](worm))));
+    const what = (world.room.tips ?? []).find((t) => !this.did.has(t) && (!NEEDS[t] || worm?.tool === NEEDS[t]) && (!READY[t] || (worm && READY[t](worm, world))));
     const visitor = this.visitor();
     return {
       place,
-      goal: (!place && this.hatNote()) || world.room.goal,
+      home: this.home,
+      goal: (!place && this.hatNote()) || this.goal,
       fresh: this.age < 6 && !this.closing,
       won: world.won,
       finished: this.finished,
       gem: !!place && (world.gems.some((g) => g.taken) || save.gems.includes(`${place.level}-${place.room}`)),
       gems: save.gems.length,
+      found: this.found(),
       crumbs: save.crumbs + (this.wonFor ? 0 : world.crumbs.filter((c) => c.taken).length),
       done: save.done,
       players: this.players.map((p) => {
         const w = world.worms.find((o) => o.slot === p.slot)!;
-        return { ...p, leaves: w.seeds, sprout: w.seeds > 0 || !!world.room.at.s, tool: w.tool, lamp: w.lamp, snorkel: w.snorkel, fuel: Math.ceil((w.fuel / FUEL) * 5) };
+        return { ...p, tool: w.tool, lamp: w.lamp, snorkel: w.snorkel, fuel: Math.ceil((w.fuel / FUEL) * 5) };
       }),
       tip: visitor ? { what: "enter", device: visitor.device } : what && worm && !world.won ? { what, device: first.device } : null,
     };
@@ -244,7 +281,7 @@ export class Session {
       const i = hooks.findIndex((h) => Math.abs(h.x - w.x) < 14 && w.y > h.y - 10 && w.y < h.y + 70);
       if (i < 0) continue;
       const { hat, name, does } = PRIZES[i];
-      const more = (i + 1) * GEMS_PER_HAT - save.gems.length;
+      const more = gemsFor(i) - save.gems.length;
       return more > 0 ? `${name}: ${does}. Find ${more} more ${more > 1 ? "gems" : "gem"}!` : `${name}: ${does}. ${w.hat === hat ? "Jump to put it back" : "Jump to wear it"}`;
     }
     return "";

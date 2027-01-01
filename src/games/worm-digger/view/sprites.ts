@@ -21,7 +21,6 @@ export const TOOLS: Record<"axe" | "rope" | "rocket" | "lamp" | "snorkel", Sprit
   lamp: make({ y: "#fff0a8", o: "#ffb03b", s: "#9aa6c2", b: "#6d7093" }, "..kkkkkk..", ".kssssssk.", "kbbkkkkbbk", "kbkyyyykbk", ".kyywwyyk.", ".kyywwyyk.", ".kyyyyyyk.", "..kooook..", "...kkkk..."),
   snorkel: make({ r: "#ff7a3d", b: "#9fe8ff", w: "#ffffff", d: "#4fb4dd" }, "........kk", ".......krk", ".......krk", ".kkkkkkkrk", "kwbbkwbbkk", "kbbdkbbdkk", ".kkk.kkkrk", ".......krk", "....kkkkrk", "....krrrk.", ".....kkk.."),
 };
-export const SPROUT = make({ g: "#4db14b", l: "#a8ec7a", d: "#3f9b45" }, "...kk.kk...", "..kllkllk..", ".kllgkgllk.", ".kggkkkggk.", "..kkkdkkk..", "kkk.kdk.kkk", "kllkkdkkllk", ".kggkdkggk.", "..kkkdkkk..", "....kdk....", "....kdk....");
 TOOLS.lamp.ink.w = "#ffffff";
 
 /** The first four belong to each player. The rest are won with gems. */
@@ -39,10 +38,22 @@ export const HATS: Record<string, Sprite> = {
   bunny: make({ w: "#fff6f0", p: "#ff9fb8", d: "#d9c3cf" }, ".ww...ww..", ".wpw..wpw.", ".wpw..wpw.", ".wpw..wpw.", "..wpwwpw..", "..dwwwwd.."),
   pirate: make({ b: "#38304f", d: "#241c38", w: "#ffffff", y: "#ffcb3d" }, "....bb....", "..bbbbbb..", ".bbwbbwbb.", "bbbbwwbbbb", "yyyyyyyyyy", ".dd....dd."),
   duck: make({ y: "#ffd93d", o: "#ff9d2e", d: "#e2a92b", e: "#2c1836" }, "...yyyy...", "..yyyeyy..", "..yyyyyooo", "y.yyyyyoo.", "yyyyyyyyd.", ".ddddddd.."),
+  frog: make({ g: "#6cc344", l: "#b6ef7e", w: "#ffffff", k: "#2c1836", d: "#3f9b45" }, ".ww....ww.", ".wk....wk.", ".gggggggg.", "gglggggggg", "dddddddddd"),
+  propeller: make({ r: "#ff5a5a", b: "#4aa8ff", y: "#ffd34d", s: "#9aa6c2" }, "ssss..ssss", "....ss....", "...rryy...", "..rrryybb.", ".rrrryybbb", ".yyyyyyyyy"),
+  fish: make({ b: "#4fb4dd", l: "#bfeaff", o: "#ff9d4d", k: "#2c1836" }, "....oo....", "o..bbbbb..", "oobblbbkb.", "oobbbbbbbb", "o..bbbbb.."),
+  rainbow: make({ r: "#ff6f7d", y: "#ffd34d", g: "#8fe35a", b: "#6fd6ff", w: "#ffffff" }, "..rrrrrr..", ".ryyyyyyr.", "ryyggggyyr", "ryggbbggyr", "www....www"),
+  champion: make({ y: "#ffd34d", w: "#fff6c2", r: "#ff5a5a", p: "#c99bff", o: "#e2952b" }, "r...rr...r", "y..yyyy..y", "yy.ywyy.yy", "yyyywyyyyy", "ypyyryyypy", "oooooooooo"),
+  miner: make({ y: "#f2a33a", Y: "#ffd08a", d: "#b8701f", l: "#fffbd0", g: "#8b8fae" }, "...yyyy...", "..yYggyy..", ".yyglllgy.", ".yyyglgyy.", "dddddddddd"),
+  beret: make({ r: "#e0455e", l: "#ff8a9c", d: "#a52b45", g: "#5cc34a" }, "....gg....", "..rrrrrr..", ".rllrrrrrr", "rrrrrrrrrr", ".dddddddd."),
+  galaxy: make({ p: "#6a4bd6", w: "#ffffff", c: "#7de3ff", y: "#ffe27a", d: "#3d2a92" }, "y...cc...y", "p..pccp..p", "pp.pwwp.pp", "ppwppppcpp", "pcpppwpppp", "dddddddddd"),
   sunflower: make({ y: "#ffd34d", o: "#ff9d2e", b: "#7a4a2a", l: "#a56b3d" }, "..yy.yy...", ".yoyyyoyy.", "yyybblbyyy", ".oybllbyo.", "yyybblbyyy", ".yoyyyoyy."),
 };
 export const OWN_HATS = ["hard", "cap", "sprout", "bow"];
 export const PRIZE_HATS = PRIZES.map((p) => p.hat);
+
+export const AGAIN = make({ k: "#3a1b33" }, "...kkkk..k", "..kk..kkkk", ".kk.....kk", "kk....kkkk", "kk........", "kk......kk", ".kk....kk.", "..kkkkkk..");
+
+export const MAP = make({ k: "#3a1b33", g: "#6cc344", b: "#56bef4", r: "#ff5a5a", w: "#fff6df" }, "kkkkkkkkkkk", "kggwkbbbkwk", "kgggkbbrkrk", "kgwwkwbbkrk", "kwwgkwwbkgk", "kwggkgwwkgk", "kwggkggwkwk", "kkkkkkkkkkk");
 
 export const WORMS = [
   { line: "#6b2346", skin: "#ff93b0", band: "#f3708f", shine: "#ffc4d1" },

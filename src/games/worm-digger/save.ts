@@ -30,7 +30,7 @@ export function loadSave(): Save {
     read: raw.read === true,
     voice: typeof raw.voice === "string" ? raw.voice : "",
     done: count(raw.done, LEVELS.length),
-    gems: [...new Set(words(raw.gems).filter((g) => /^\d-[0-2]$/.test(g)))],
+    gems: [...new Set(words(raw.gems).filter((g) => /^[12]?\d-[0-2]$/.test(g)))],
     crumbs: count(raw.crumbs, 1e6),
     hats: words(raw.hats).slice(0, 4),
   };

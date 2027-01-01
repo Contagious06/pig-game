@@ -15,13 +15,14 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .baby.got { background: #ffe06b; box-shadow: 0 0 0 .12em #8a6414, inset .14em .3em 0 -.08em #8a6414; }
 .tally .player { background: var(--worm); }
 .face { display: inline-block; width: .95em; height: .95em; border-radius: 50%; background: radial-gradient(circle at 32% 45%, #2c1836 14%, transparent 16%), radial-gradient(circle at 70% 45%, #2c1836 14%, transparent 16%), var(--worm); box-shadow: 0 0 0 .1em var(--ink); vertical-align: -.1em; }
-.leaf { width: .95em; height: .45em; background: rgba(58, 27, 51, .25); }
-.leaf.got { background: #3f9b45; box-shadow: inset 0 .15em 0 #8fe35a; }
 .fuel { position: relative; width: .4em; height: 1.2em; background: var(--ink); }
 .fuel b { position: absolute; bottom: 0; left: 0; width: 100%; background: #ffd34d; }
 
 .pause { position: absolute; top: .6em; right: .7em; display: flex; align-items: center; justify-content: center; gap: .25em; width: 1.9em; height: 1.9em; border: 0; background: var(--cream); box-shadow: 0 0 0 .15em var(--ink); }
 .pause i { width: .3em; height: .9em; background: var(--ink); }
+.mapped { right: 3.1em; }
+.again { right: 5.5em; }
+.pause.again i, .pause.mapped i { width: 1.2em; height: 1.2em; background: center / contain no-repeat; }
 .lesson { position: absolute; display: flex; align-items: center; gap: .3em; transform: translate(-50%, -100%); padding: .3em .5em; background: var(--cream); box-shadow: 0 0 0 .15em var(--ink); white-space: nowrap; pointer-events: none; }
 .lesson::after { content: ""; position: absolute; left: clamp(0em, calc(50% - .3em + var(--tip, 0em)), calc(100% - .6em)); bottom: -.45em; width: .6em; height: .45em; background: var(--ink); }
 .lesson b { margin-left: .2em; font-weight: 600; }
@@ -44,6 +45,21 @@ kbd { min-width: 1.5em; padding: .1em .35em .2em; text-align: center; font: inhe
 .menu div { display: grid; gap: .5em; width: 17em; max-height: 21em; padding: .3em; overflow-y: auto; }
 .menu button, .menu select { width: 100%; padding: .3em .8em .4em; border: 0; font: inherit; font-size: 1.1em; color: inherit; font-weight: 600; background: var(--cream); box-shadow: inset 0 -.2em 0 #e0c9a8, 0 0 0 .15em var(--ink); }
 .menu button:hover, .menu button:focus, .menu select:focus { background: var(--sun); box-shadow: inset 0 -.2em 0 #e2952b, 0 0 0 .15em var(--ink); }
+.menu .pair { display: flex; gap: .5em; }
+.menu .pair:empty { display: none; }
+.menu .pair button { padding-inline: .2em; }
+.menu button:disabled { cursor: default; background: #8d7a80; box-shadow: inset 0 -.2em 0 #75636c, 0 0 0 .15em var(--ink); color: #4a3745; }
+.wide > div { width: 51em; max-height: none; gap: .9em; }
+.wide section { display: grid; grid-template-columns: 5.6em repeat(10, 1fr); gap: .45em; }
+.wide section button { display: flex; flex-direction: column; align-items: center; justify-content: space-between; height: 5.1em; padding: .25em .1em .5em; font-size: 1em; background: var(--tunnel, var(--cream)); }
+.wide section .home { justify-content: center; font-size: 1.05em; }
+.wide section button:disabled { background: #8d7a80; }
+.wide section b { font-size: 1.45em; line-height: 1; }
+.wide section small { font-size: .74em; line-height: 1.05; }
+.wide section span { display: flex; gap: .1em; height: .8em; }
+.wide section .art { width: .8em; height: .8em; }
+.wide section .here { box-shadow: inset 0 -.2em 0 #0002, 0 0 0 .15em var(--ink), 0 0 0 .35em var(--sun); }
+.wide .back { width: 15em; justify-self: center; }
 :focus-visible { outline: .15em solid #fff; outline-offset: .2em; }
 .touch { position: absolute; inset: auto 0 0; display: flex; justify-content: space-between; align-items: flex-end; padding: 0 1em 1em; pointer-events: none; }
 .touch > * { pointer-events: auto; touch-action: none; }

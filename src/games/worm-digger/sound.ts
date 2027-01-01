@@ -15,6 +15,10 @@ const BOUNCY = "G5 . D5 . G5 A5 B5 . | A5 . E5 . A5 . . . | G5 . D5 . G5 A5 B5 D
 const WOODS = "A4 . C5 E5 . D5 C5 . | D5 . F5 A5 . G5 F5 . | E5 . G5 E5 . D5 C5 . | B4 . D5 E5 . . . . | A4 . C5 E5 . A5 G5 . | F5 . E5 D5 . C5 D5 . | E5 D5 C5 B4 . C5 D5 B4 | A4 . E5 . A4 . . .";
 const DRIP = "E5 . . B5 . . A5 . | . . G5 . . . . . | D5 . . A5 . . G5 . | . . E5 . . . . . | C5 . . G5 . . F5 . | . . E5 . D5 . . . | E5 . G5 . B5 . D6 . | B5 . . . . . . .";
 const MARCH = "D5 . F5 D5 A5 . F5 . | D5 . F5 D5 A5 . . . | G5 . B5 G5 . E5 G5 . | A5 . G5 E5 . . . . | D5 . F5 D5 A5 . F5 . | C6 . A5 F5 . A5 C6 . | B5 A5 G5 E5 . F5 E5 . | D5 . A4 . D5 . . .";
+const TICK = "C5 E5 G5 E5 C5 E5 G5 . | F5 A5 C6 A5 F5 . . . | D5 F5 B5 F5 D5 F5 G5 . | E5 G5 C6 G5 E5 . . . | A5 . E5 . C6 . A5 . | F5 A5 F5 D5 . . F5 . | G5 F5 D5 B4 . D5 G5 B5 | C6 . C6 . C5 . . .";
+const BREEZE = "G5 . . B5 D6 . B5 . | C6 . A5 . E5 . . . | F5 . A5 . D6 C6 A5 . | B5 . . G5 . . . . | E5 . G5 B5 . A5 G5 . | C6 . . B5 A5 . G5 . | A5 G5 F5 D5 . F5 A5 C6 | B5 . G5 . G5 . . .";
+const RUMBLE = "E4 . G4 A4 . B4 A4 G4 | E4 . G4 E4 . D4 . . | D4 . F4 A4 . C5 B4 A4 | G4 . B4 . E5 . . . | C5 . B4 A4 . G4 A4 . | E4 . G4 C5 . B4 G4 . | A4 G4 F4 D4 . F4 A4 B4 | E5 . B4 . E4 . . .";
+const SANDY = "D4 . E4 F4 . A4 G4 F4 | E4 . F4 D4 . . . . | G4 . A4 B4 . D5 C5 B4 | A4 . . G4 A4 . . . | D5 . C5 A4 . F4 A4 . | G4 . F4 E4 . C4 E4 . | A4 G4 F4 E4 . F4 G4 E4 | D4 . A4 . D4 . . .";
 const TUNES: Record<Theme, Tune> = {
   burrow: { bpm: 96, wave: "triangle", notes: SUNNY, roots: "C3 A2 C3 G2 F2 C3 G2 C3" },
   garden: { bpm: 126, wave: "square", notes: SUNNY, roots: "C3 A2 C3 G2 F2 C3 G2 C3" },
@@ -26,6 +30,28 @@ const TUNES: Record<Theme, Tune> = {
   bay: { bpm: 104, wave: "triangle", notes: BOUNCY, roots: "G2 E3 C3 D3 C3 G2 D3 G2" },
   hive: { bpm: 152, wave: "square", notes: MARCH, roots: "D3 D3 G2 A2 D3 F2 G2 D3" },
   moon: { bpm: 84, wave: "sine", notes: DRIP, roots: "C3 G2 F2 C3 F2 G2 E3 C3" },
+  den: { bpm: 100, wave: "triangle", notes: WOODS, roots: "A2 D3 C3 E3 A2 D3 E3 A2" },
+  toys: { bpm: 140, wave: "square", notes: TICK, roots: "C3 F2 G2 C3 A2 F2 G2 C3" },
+  cookie: { bpm: 130, wave: "triangle", notes: TICK, roots: "C3 F2 G2 C3 A2 F2 G2 C3" },
+  honey: { bpm: 98, wave: "triangle", notes: SUNNY, roots: "C3 A2 F2 G2 F2 C3 G2 C3" },
+  kite: { bpm: 120, wave: "sine", notes: BREEZE, roots: "G2 C3 D3 G2 E3 C3 D3 G2" },
+  neon: { bpm: 148, wave: "square", notes: MARCH, roots: "D3 D3 G2 A2 D3 F2 G2 D3" },
+  geyser: { bpm: 126, wave: "square", notes: WOODS, roots: "A2 F2 C3 G2 A2 F2 G2 A2" },
+  harvest: { bpm: 116, wave: "square", notes: BREEZE, roots: "G2 C3 D3 G2 E3 C3 D3 G2" },
+  circus: { bpm: 156, wave: "square", notes: TICK, roots: "C3 F2 G2 C3 A2 F2 G2 C3" },
+  mirror: { bpm: 88, wave: "sine", notes: DRIP, roots: "C3 G2 F2 C3 F2 G2 E3 C3" },
+  castle: { bpm: 150, wave: "square", notes: BREEZE, roots: "G2 C3 D3 G2 E3 C3 D3 G2" },
+  deep: { bpm: 94, wave: "triangle", notes: RUMBLE, roots: "E3 C3 D3 E3 A2 C3 D3 E3" },
+  mine: { bpm: 122, wave: "square", notes: RUMBLE, roots: "E3 C3 D3 E3 A2 C3 D3 E3" },
+  dune: { bpm: 108, wave: "square", notes: SANDY, roots: "D3 D3 G2 A2 D3 C3 A2 D3" },
+  spring: { bpm: 116, wave: "triangle", notes: BREEZE, roots: "G2 C3 D3 G2 E3 C3 D3 G2" },
+  boom: { bpm: 144, wave: "square", notes: RUMBLE, roots: "E3 C3 D3 E3 A2 C3 D3 E3" },
+  moss: { bpm: 110, wave: "triangle", notes: WOODS, roots: "A2 D3 C3 E3 A2 D3 E3 A2" },
+  mole: { bpm: 134, wave: "square", notes: TICK, roots: "C3 F2 G2 C3 A2 F2 G2 C3" },
+  sunbeam: { bpm: 96, wave: "sine", notes: BREEZE, roots: "G2 C3 D3 G2 E3 C3 D3 G2" },
+  feather: { bpm: 100, wave: "sine", notes: TICK, roots: "C3 F2 G2 C3 A2 F2 G2 C3" },
+  treasure: { bpm: 126, wave: "square", notes: SANDY, roots: "D3 D3 G2 A2 D3 C3 A2 D3" },
+  bigdig: { bpm: 152, wave: "square", notes: RUMBLE, roots: "E3 C3 D3 E3 A2 C3 D3 E3" },
   party: { bpm: 144, wave: "square", notes: BOUNCY, roots: "G2 D3 G2 D3 C3 E3 C3 G2" },
 };
 const pitch = (n: string) => 440 * 2 ** (({ C: -9, D: -7, E: -5, F: -4, G: -2, A: 0, B: 2 }[n[0]]! + (Number(n[1]) - 4) * 12) / 12);
@@ -166,7 +192,18 @@ export class Sound {
         break;
       }
       case "gem": run([784, 988, 1175, 1568, 1976], 0.07, 0.25, 0.09); break;
-      case "leaf": this.note("sine", 420, 840, at, 0.12, 0.25); break;
+      case "crack": this.hiss(at, 0.05, 0.3, 2400); break;
+      case "crumble": this.hiss(at, 0.16, 0.4, 900); this.note("triangle", 190, 80, at, 0.12, 0.25); break;
+      case "boom": this.hiss(at, 0.55, 1, 240); this.hiss(at, 0.2, 0.6, 1100); this.note("triangle", 140, 32, at, 0.5, 0.7); break;
+      case "bean": run([392, 523, 659, 784, 988], 0.09, 0.22, 0.12, "sine"); break;
+      case "turn": this.note("sine", 880, 1320, at, 0.14, 0.2); this.hiss(at, 0.06, 0.2, 4000); break;
+      case "sniff": for (const d of [0, 0.14]) this.hiss(at + d, 0.1, 0.3, 2600); run([784, 1047], 0.14, 0.14, 0.1, "sine"); break;
+      case "chew": this.hiss(at, 0.06, 0.35, 700); this.note("triangle", 170, 90, at, 0.06, 0.2); break;
+      case "regrow": this.note("sine", 420, 620, at, 0.07, 0.04); break;
+      case "flip": run([587, 880], 0.07, 0.25, 0.14, "sine"); this.note("square", 300, 600, at, 0.1, 0.05); break;
+      case "lift": this.note("sine", 260, 520, at, 0.1, 0.3); break;
+      case "toss": this.hiss(at, 0.14, 0.3, 1500); this.note("sine", 420, 260, at, 0.16, 0.2); break;
+      case "geyser": this.hiss(at, 0.5, 0.35, 700); break;
       case "nope": run([196, 165], 0.09, 0.12, 0.08); break;
       case "tool": case "key": case "hat": run([523, 784, 1047], 0.08, 0.2, 0.1); break;
       case "swing": this.hiss(at, 0.12, 0.25, 1800); break;

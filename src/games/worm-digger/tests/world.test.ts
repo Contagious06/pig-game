@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { PRIZES } from "../rules/hats";
 import { LEVELS } from "../rules/levels";
-import { STONE, readRoom, type RoomPlan } from "../rules/room";
-import { MAX_LEAVES, NOTHING, STEP, World, insideRoom, type Hold } from "../rules/world";
+import { AIR, COLS, CRACKED, DIRT, MOSS, SAND, STONE, STREAM, readRoom, type RoomPlan } from "../rules/room";
+import { NOTHING, STEP, World, insideRoom, type Hold } from "../rules/world";
 
 const row = (ch: string) => ch.repeat(40);
 const plan = (...top: string[]): RoomPlan => ({
@@ -86,28 +86,6 @@ describe("digging", () => {
     hold({ y: 1 }, 6);
     expect(worm.y).toBeLessThan(336);
     expect(stone()).toBe(before);
-  });
-});
-
-describe("leaves", () => {
-  it("come only from a sprout, three at a time", () => {
-    const { worm, hold } = fresh(plan("..W..s"));
-    hold({ build: true }, 0.05);
-    expect(worm.leaves).toHaveLength(0);
-    hold({ x: 1 }, 2, () => worm.seeds > 0);
-    hold({ x: 1 }, 0.2);
-    for (let i = 0; i < 6; i++) {
-      hold({ jump: true }, 0.3);
-      hold({ build: true }, 0.05);
-      hold({}, 0.5);
-    }
-    expect(worm.leaves).toHaveLength(MAX_LEAVES);
-    expect(worm.seeds).toBe(0);
-    // Going back to the sprout swaps the old leaves for new ones.
-    hold({ y: 1 }, 2.5, () => worm.y > GROUND - 7);
-    hold({ x: -1 }, 2, () => worm.seeds > 0);
-    expect(worm.leaves).toHaveLength(0);
-    expect(worm.seeds).toBe(MAX_LEAVES);
   });
 });
 
@@ -253,6 +231,213 @@ describe("tunes and timers", () => {
   });
 });
 
+describe("the second burrow's new things", () => {
+  const floor = (top: string, row10: string) => {
+    const room = plan(top);
+    room.map[10] = row10.padEnd(40, "#");
+    return room;
+  };
+  it("belts carry worms, and turn around with their lever", () => {
+    const room = floor("..W....................4", "}".repeat(20));
+    room.beltBy = "red";
+    const { world, worm, hold } = fresh(room);
+    const { x } = worm;
+    hold({}, 1);
+    expect(worm.x).toBeGreaterThan(x + 40);
+    world.switches[0].on = true;
+    const far = worm.x;
+    hold({}, 1);
+    expect(worm.x).toBeLessThan(far - 40);
+  });
+  it("cookies crumble under a worm, and grow back", () => {
+    const { world, worm, hold } = fresh(floor("..W", "======"));
+    expect(hold({}, 2, () => worm.y > GROUND)).toBe(true);
+    Object.assign(worm, { x: 300, y: 150 });
+    hold({}, 4);
+    expect(world.cookies.every((c) => c.state === "whole")).toBe(true);
+  });
+  it("honey can be climbed but not dug", () => {
+    const room = plan("..W..Y");
+    for (const y of [5, 6, 7, 8]) room.map[y] = ".....Y" + ".".repeat(34);
+    const { world, worm, hold } = fresh(room);
+    hold({ x: 1 }, 1);
+    hold({ x: 1, y: -1 }, 2, () => worm.y < 80);
+    expect(worm.y).toBeLessThan(80);
+    expect(world.cells).toEqual(world.room.cells);
+  });
+  it("wind carries a jump further, until its lever stops it", () => {
+    const room = plan("..W");
+    room.winds = [{ at: [0, 0], size: [40, 10], push: 110, stop: "blue" }];
+    const leap = (r: RoomPlan) => {
+      const { worm, hold } = fresh(r);
+      worm.x = 60;
+      hold({ x: 1, jump: true }, 0.6);
+      return worm.x;
+    };
+    expect(leap(room)).toBeGreaterThan(leap(plan("..W")) + 40);
+  });
+  it("flip bells swap the blocks, but never on top of a worm", () => {
+    const { world, worm, hold } = fresh(plan("..W.+-"));
+    worm.x = 88;
+    world.flipped = true;
+    hold({}, 0.1);
+    expect(world.flips.map((f) => f.solid)).toEqual([false, false]);
+    worm.x = 40;
+    hold({}, 0.1);
+    expect(world.flips.map((f) => f.solid)).toEqual([false, true]);
+  });
+  it("pumpkins are carried, thrown, and weigh buttons down", () => {
+    const { world, worm, hold } = fresh(plan("..Wu.....1"));
+    const [pumpkin] = world.boulders;
+    hold({ use: true }, 0.05);
+    hold({}, 0.1);
+    expect(worm.holding).toBe(pumpkin);
+    hold({ use: true }, 0.05);
+    hold({}, 1.5);
+    expect(worm.holding).toBe(null);
+    expect(pumpkin.x).toBeGreaterThan(worm.x + 60);
+    Object.assign(pumpkin, { x: 9 * 16 + 8 });
+    hold({}, 0.1);
+    expect(world.powered("red")).toBe(true);
+  });
+  it("gives back the pumpkin when the worm holding it leaves", () => {
+    const { world, hold } = fresh(plan("..Wu"));
+    hold({ use: true }, 0.05);
+    world.removeWorm(0);
+    expect(world.boulders[0]).toMatchObject({ held: null, ...world.boulders[0].home });
+  });
+  it("scales sink under the heavier side", () => {
+    const room = plan("..W");
+    room.scales = [{ pans: [[5, 7], [12, 7]], drop: 2 }];
+    const { world, worm, hold } = fresh(room);
+    const [a, b] = world.scales[0].pans;
+    Object.assign(worm, { x: a.x, y: a.y - 8 });
+    hold({}, 2);
+    expect(a.y).toBeCloseTo(a.start.y + 32, 0);
+    expect(b.y).toBeCloseTo(b.start.y - 32, 0);
+    expect(worm.y).toBeCloseTo(a.y - 6, 0);
+  });
+  it("the mirror worm copies the first player backwards", () => {
+    const { world, worm, hold } = fresh(plan("..W" + ".".repeat(34) + "w.."));
+    hold({ x: 1 }, 1);
+    expect(worm.x + world.twin!.x).toBeCloseTo(640, 0);
+    expect(world.worms).toHaveLength(1);
+  });
+});
+
+describe("the third burrow's new things", () => {
+  /** A cave map with ground from row 10, and these rows in it from there on. */
+  const deep = (...rows: string[]): RoomPlan => ({ goal: "", steps: "", map: [...Array<string>(9).fill(row(".")), "..W".padEnd(40, "."), ...rows.map((r) => r.padEnd(40, "#")), ...Array<string>(11 - rows.length).fill(row("#")), row("X")] });
+  const count = (world: World, kind: number) => world.cells.filter((c) => c === kind).length;
+  const walk = (t: ReturnType<typeof fresh>, tile: number) => t.hold({ x: Math.sign(tile * 16 + 8 - t.worm.x) }, 5, () => Math.abs(t.worm.x - tile * 16 - 8) < 2);
+
+  it("sand pours into a hole without any getting lost, and weighs a button down", () => {
+    const t = fresh(deep("######X:::X", "######X:::X", "######XX#XX", "######X...X", "######X.1.X", "######XXXXX"));
+    const before = count(t.world, SAND);
+    t.hold({}, 1);
+    expect(count(t.world, SAND)).toBe(before);
+    expect(t.world.powered("red")).toBe(false);
+    for (const i of [0, 1, COLS, COLS + 1]) t.world.cells[24 * COLS + 16 + i] = AIR;
+    t.hold({}, 3);
+    expect(count(t.world, SAND)).toBe(before);
+    expect(t.world.powered("red")).toBe(true);
+  });
+  it("spring water stays in its pool until somebody digs, then wakes a bean that can be climbed", () => {
+    const t = fresh({ ...deep("##########", "#####.t.####", "#####...###", "##########", "########...#", "########.j.#", "#######XXXXX"), beans: [12] });
+    t.hold({}, 3);
+    expect(t.world.beans[0].awake).toBe(false);
+    walk(t, 6);
+    t.hold({ y: 1 }, 4, () => t.worm.y > 15 * 16 + 4);
+    t.hold({ x: 1 }, 2, () => t.worm.x > 8 * 16 + 8);
+    t.hold({}, 9);
+    expect(t.world.beans[0].awake).toBe(true);
+    expect(t.world.beans[0].grown).toBe(12 * 16);
+    walk(t, 9);
+    expect(t.hold({ y: -1 }, 5, () => t.worm.y < 6 * 16)).toBe(true);
+    // Nobody is carried off by spring water, and it never floods the place.
+    expect(t.worm.misses).toBe(0);
+    expect(count(t.world, STREAM)).toBeLessThan(200);
+  });
+  it("boom berries break cracked rock but not stone, throw worms about, and grow back", () => {
+    const t = fresh(plan("..Wx...Q.X"));
+    const stone = count(t.world, STONE);
+    t.hold({ use: true }, 0.05);
+    expect(t.worm.holding?.boom).toBe(true);
+    walk(t, 6);
+    t.hold({ use: true, y: 1 }, 0.05);
+    t.hold({}, 2);
+    expect(count(t.world, CRACKED)).toBe(0);
+    expect(count(t.world, STONE)).toBe(stone);
+    expect(t.worm.mode).toBe("free");
+    t.hold({}, 1.5);
+    expect(t.world.boulders[0].x).toBe(t.world.boulders[0].home.x);
+  });
+  it("moss can be dug and grows back, but never over a worm", () => {
+    const t = fresh(deep("#%%%%%"));
+    const before = count(t.world, MOSS);
+    t.hold({ y: 1 }, 0.3);
+    expect(count(t.world, MOSS)).toBeLessThan(before);
+    t.hold({}, 6);
+    expect(count(t.world, MOSS)).toBeLessThan(before);
+    t.hold({ jump: true }, 0.2);
+    t.hold({ x: 1 }, 2);
+    t.hold({}, 4);
+    expect(count(t.world, MOSS)).toBe(before);
+  });
+  it("only the mole gets through clay", () => {
+    const t = fresh(plan("X.D.&&..XW"));
+    t.hold({}, 6);
+    expect(t.world.cells.includes(17)).toBe(false);
+    const own = fresh(plan("..W.&&"));
+    own.hold({ x: 1 }, 2);
+    expect(own.worm.x).toBeLessThan(4 * 16);
+  });
+  it("sunbeams turn at mirrors, and a boulder gets in the way", () => {
+    const u = fresh({ ...plan("..W", "./....y"), beams: [{ at: [1, 0], dir: [0, 1] }] });
+    u.hold({ x: -1 }, 0.1);
+    expect(u.world.powered("gold")).toBe(false);
+    u.hold({ use: true }, 0.05);
+    u.hold({}, 0.1);
+    expect(u.world.mirrors[0].slash).toBe(false);
+    expect(u.world.powered("gold")).toBe(true);
+    Object.assign(u.world.boulders, [{ ...new World(readRoom(plan("..W.O"))).boulders[0], x: 4 * 16 + 8, y: 9 * 16 + 9 }]);
+    u.world.step([NOTHING]);
+    expect(u.world.powered("gold")).toBe(false);
+  });
+  it("feather rocks fall up when the dirt over them goes, and press buttons on the ceiling", () => {
+    const t = fresh(deep("######XXXXX", "######X.1.X", "######X...X", "######X###X", "######X#v#X", "######XXXXX"));
+    expect(t.world.switches[0].ceiling).toBe(true);
+    t.hold({}, 1);
+    expect(t.world.powered("red")).toBe(false);
+    for (const i of [0, 1, COLS, COLS + 1]) t.world.cells[26 * COLS + 16 + i] = AIR;
+    t.hold({}, 2);
+    expect(t.world.powered("red")).toBe(true);
+  });
+  it("a boulder drops even when the hole under it is half a step to one side", () => {
+    const t = fresh(deep("####", "#######O", "####"));
+    t.world.cells[24 * COLS + 15] = t.world.cells[25 * COLS + 15] = AIR;
+    const { y } = t.world.boulders[0];
+    t.hold({}, 1);
+    expect(t.world.boulders[0].y).toBeGreaterThan(y + 12);
+  });
+  it("the nose warms up near buried keys, and the big lock needs all of them", () => {
+    const t = fresh({ ...plan("..W.....H"), sniff: true, locks: 2, map: plan("..W.....H").map.map((r, y) => (y === 12 ? "##k###k" + r.slice(7) : r)) });
+    expect(t.world.cell(4, 24)).toBe(DIRT);
+    t.hold({}, 0.1);
+    expect(t.world.warmth).toBeGreaterThan(0.5);
+    t.hold({ y: 1 }, 3, () => !!t.world.keys[0].holder);
+    t.hold({ y: -1 }, 3, () => t.worm.y < 9 * 16 + 11);
+    t.hold({ x: 1, jump: true }, 0.3);
+    walk(t, 7);
+    t.hold({ x: 1 }, 0.5);
+    expect(t.world.keys[0].used).toBe(true);
+    expect(t.world.doors[0].open).toBe(false);
+    Object.assign(t.world.keys[1], { x: t.worm.x, y: t.worm.y });
+    t.hold({}, 0.3);
+    expect(t.world.doors[0].open).toBe(true);
+  });
+});
+
 describe("hats", () => {
   const wear = (hat: string, room = plan("..W")) => {
     const game = fresh(room);
@@ -285,7 +470,7 @@ describe("hats", () => {
     expect(gone("bunny", { x: 1 })).toBeGreaterThan(gone("", { x: 1 }) * 1.15);
     expect(gone("viking", { y: 1 })).toBeGreaterThan(gone("", { y: 1 }) * 1.3);
   });
-  it("help with boulders, crumbs, water, leaves and the dark", () => {
+  it("help with boulders, crumbs, water and the dark", () => {
     const pushed = (hat: string) => {
       const { world, hold } = wear(hat, plan("..W.O"));
       hold({ x: 1 }, 1.5);
@@ -304,7 +489,6 @@ describe("hats", () => {
     expect(duck.hold({ x: 1 }, 5, () => duck.worm.x > 12 * 16)).toBe(true);
     expect(duck.worm.misses).toBe(0);
     const world = new World(readRoom(plan("..W")));
-    expect(world.addWorm(0, "pot").seeds).toBe(MAX_LEAVES);
     expect(world.addWorm(1, "sunflower").lamp).toBe(true);
   });
   it("go on and off at the hook", () => {
@@ -357,9 +541,9 @@ it.each(LEVELS.flatMap((l) => l.rooms.map((r, i) => [`${l.name} ${i + 1}`, r] as
   for (let i = 0; i < 4; i++) world.addWorm(i);
   let holds: Hold[] = [];
   for (let i = 0; i < 60 * 120; i++) {
-    if (i % 30 === 0) holds = world.worms.map(() => ({ x: pick(), y: pick(), jump: random() < 0.5, build: random() < 0.2, use: random() < 0.3 }));
+    if (i % 30 === 0) holds = world.worms.map(() => ({ x: pick(), y: pick(), jump: random() < 0.5, use: random() < 0.3 }));
     world.step(holds);
-    for (const w of world.worms) {
+    for (const w of world.everyone) {
       if (!insideRoom(w) || Number.isNaN(w.y)) throw new Error(`Left the room at ${w.x}, ${w.y}`);
       if (w.mode === "free" && world.blocked(w.x, w.y)) throw new Error(`Inside something at ${w.x}, ${w.y}`);
     }
